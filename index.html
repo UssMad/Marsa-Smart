@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>MARSA SMART, la chaîne du froid devient intelligente</title>
+    <meta name="description" content="Projet étudiant de l'ISIAM Agadir : suivre la température du poisson de la barque au marché, comparer deux caisses et retracer chaque lot." />
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#082F49" />
+    <meta property="og:title" content="MARSA SMART" />
+    <meta property="og:description" content="De la barque au marché, la maîtrise du froid." />
+    <meta property="og:type" content="website" />
+    <link rel="icon" type="image/png" href="/media/icone-192.png" />
+    <script>
+      try {
+        const t = localStorage.getItem('marsa-theme')
+        if (t === 'dark' || (!t && matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.classList.add('dark')
+      } catch {}
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

@@ -1,0 +1,13 @@
+node_modules
+dist
+dist-standalone
+.env
+.env.local
+.impeccable/review
+
+firmware/marsa_smart/secrets.h
+
+# Base locale : données et comptes de cet ordinateur
+.local/
+dist-poste/
+!.env.poste

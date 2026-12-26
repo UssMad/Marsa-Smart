@@ -1,0 +1,26 @@
+/* Catalogue : chaque feuille tourne autour de la reliure, au centre. */
+.book { position: relative; aspect-ratio: 2000 / 1419; transition: transform 0.9s cubic-bezier(0.45, 0.05, 0.2, 1); touch-action: pan-y; }
+.book-leaf { position: absolute; inset: 0 0 0 50%; transform-origin: left center; transform-style: preserve-3d; transform: perspective(2600px) rotateY(0deg); transition: transform 0.9s cubic-bezier(0.45, 0.05, 0.2, 1), z-index 0s 0.4s; }
+.book-leaf[data-turned='true'] { transform: perspective(2600px) rotateY(-180deg); }
+.book-leaf img { position: absolute; inset: 0; width: 100%; height: 100%; backface-visibility: hidden; box-shadow: 0 3px 10px rgb(5 32 47 / 0.12); user-select: none; }
+.book-leaf .book-back { transform: rotateY(180deg); }
+@media (min-width: 768px) { .book-leaf { cursor: pointer; } }
+
+/* Dépliant : le volet de gauche porte la couverture, celui de droite se replie dessous. */
+.fold-stage { --w: min(18.5rem, 57vw); --s: 1; position: relative; height: calc(var(--w) * 2.121); perspective: 2200px; cursor: pointer; touch-action: pan-y; }
+.fold-sheet { position: absolute; top: 0; left: calc(50% - var(--w) / 2); width: var(--w); height: 100%; transform-style: preserve-3d; transition: transform 1s cubic-bezier(0.45, 0.05, 0.2, 1); transform: scale(var(--s)); }
+.fold-sheet > div { position: absolute; top: 0; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform 0.9s cubic-bezier(0.45, 0.05, 0.2, 1); }
+.fold-sheet img { position: absolute; inset: 0; width: 100%; height: 100%; backface-visibility: hidden; user-select: none; }
+.fold-sheet .fold-back { transform: rotateY(180deg); }
+.fold-left { left: -100%; transform-origin: right center; }
+.fold-right { left: 100%; transform-origin: left center; }
+.fold-stage:is([data-step='0'], [data-step='1'], [data-step='3']) .fold-right { transform: translateZ(1px) rotateY(-180deg); }
+.fold-stage:is([data-step='0'], [data-step='3']) .fold-left { transform: translateZ(2px) rotateY(180deg); }
+.fold-stage[data-step='1'] .fold-sheet { transform: translateX(calc(var(--w) * var(--s) / 2)) scale(var(--s)); }
+.fold-stage[data-step='3'] .fold-sheet { transform: rotateY(180deg); }
+/* On rabat d'abord la droite, puis la couverture par-dessus. */
+.fold-stage[data-step='3'] .fold-left { transition-delay: 0.45s; }
+.fold-stage[data-step='2'] .fold-right { transition-delay: 0.2s; }
+@media (max-width: 960px) { .fold-stage[data-step='1'] { --s: 0.8; } .fold-stage[data-step='2'] { --s: 0.53; } }
+@media (min-width: 700px) and (max-width: 960px) { .fold-stage { --w: 13.5rem; } .fold-stage:is([data-step='1'], [data-step='2']) { --s: 1; } }
+@media (prefers-reduced-motion: reduce) { .book, .book-leaf, .fold-sheet, .fold-sheet > div { transition: none !important; } }

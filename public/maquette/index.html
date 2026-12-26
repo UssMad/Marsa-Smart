@@ -1,0 +1,931 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>De la barque à l'assiette, en 3D</title>
+<meta name="claude:search" content="Carte 3D interactive de la chaîne du froid du poisson, du débarquement au port jusqu'à l'assiette. On fait tourner une maquette low-poly, on clique sur chaque acteur ou liaison pour lire les flux physiques, d'information et financiers, et on lance une démo qui suit le produit étape par étape. Style maquette isométrique aux couleurs plates, proche d'une infographie de supply chain.">
+<style>
+@font-face{font-family:Poppins;font-weight:400;font-display:swap;src:url(lib/poppins-400.woff2) format('woff2')}
+@font-face{font-family:Poppins;font-weight:500;font-display:swap;src:url(lib/poppins-500.woff2) format('woff2')}
+@font-face{font-family:Poppins;font-weight:600;font-display:swap;src:url(lib/poppins-600.woff2) format('woff2')}
+@font-face{font-family:Poppins;font-weight:700;font-display:swap;src:url(lib/poppins-700.woff2) format('woff2')}
+/* Intégrée dans le site : le titre est déjà sur la page. */
+.embed header{display:none}html.embed{--stageH:100vh}.embed main{padding:0;max-width:none}.embed .stage{height:100vh;border:0;border-radius:0;box-shadow:none}.embed aside{max-height:100vh;border-radius:0}@media(max-width:900px){.embed aside{display:none}}
+/* Téléphone : en vue d'ensemble, seulement les numéros ; les noms reviennent sur l'acteur choisi. */
+@media(max-width:640px){.stage:not(.focus) .tag .lab{font-size:0;gap:0;padding:3px}.stage:not(.focus) .tag .pins,.stage:not(.focus) .fw,.stage:not(.focus) .let{display:none}}
+</style>
+<script>if(self!==top)document.documentElement.classList.add("embed")</script>
+<style>
+:root{--bg:#eef0f2;--ink:#1d2533;--mute:#5b6576;--line:#dde2e8;--blue:#2f6fc4;--green:#2e9e5b;--orange:#e8801c;--red:#d6453d;--navy:#1d2b4f;--stageH:clamp(480px,74vh,780px);color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Poppins,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer}
+button:disabled{cursor:default}
+:focus-visible{outline:3px solid #f5b400;outline-offset:2px}
+svg.lucide{width:16px;height:16px;flex:none}
+mark{background:#fff0bf;color:inherit;border-radius:4px;padding:0 3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{max-width:1400px;margin:0 auto;padding:22px 20px 10px}
+h1{font-size:clamp(28px,3.6vw,42px);line-height:1.05;margin:0 0 8px;font-weight:700;letter-spacing:-.01em}
+header p{margin:0 0 12px;color:var(--mute);max-width:78ch;font-size:15px}
+.key{display:flex;flex-wrap:wrap;gap:8px 22px;padding:0;margin:0;list-style:none;font-size:14px;font-weight:500}
+.key li{display:flex;align-items:center;gap:8px}
+.key i{display:inline-block;width:30px;height:7px;border-radius:4px}
+.key .p{background:var(--blue)}
+.key .n{background:repeating-linear-gradient(90deg,var(--green) 0 6px,transparent 6px 10px)}
+.key .f{background:var(--orange)}
+</style>
+<header>
+  <h1>De la barque à l'assiette, en 3D</h1>
+  <p>Débarquement de pêche artisanale au port d'Agadir (Maroc) : les flux physiques, d'information et financiers le long de la chaîne du froid, et les points où agit notre solution.</p>
+  <ul class="key" aria-label="Légende des flux">
+    <li><i class="p"></i>Physique →</li>
+    <li><i class="n"></i>Information ↔</li>
+    <li><i class="f"></i>Financier ←</li>
+  </ul>
+</header>
+
+<style>
+main{max-width:1400px;margin:0 auto;padding:8px 20px 28px;display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:16px;align-items:start}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+.stage{position:relative;height:var(--stageH);border:6px solid #fff;border-radius:20px;overflow:hidden;background:#e4e8ec;box-shadow:0 10px 30px rgba(30,40,60,.08)}
+@media(max-width:640px){.stage{height:max(560px,80vh)}main{padding-inline:10px}header{padding-inline:12px}}
+#gl{position:absolute;inset:0;z-index:0}
+#gl canvas{display:block;width:100%;height:100%;touch-action:none;outline:none}
+#lbl{position:absolute;inset:0;z-index:1;isolation:isolate;pointer-events:none;overflow:hidden}
+.load{position:absolute;inset:0;z-index:2;display:grid;place-items:center;color:var(--mute);font-size:15px;text-align:center;padding:20px}
+.bar{position:absolute;z-index:3;top:10px;left:10px;right:10px;display:flex;flex-wrap:wrap;gap:6px;align-items:flex-start;pointer-events:none}
+.bar>*{pointer-events:auto}
+.pill{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:#fff;display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:500;box-shadow:0 2px 6px rgba(20,30,50,.06);transition:opacity .2s,background .2s}
+.pill[aria-pressed=false]{opacity:.55;background:#f2f4f6}
+.pill .dot{width:11px;height:11px;border-radius:50%;flex:none}
+.pill.demo{margin-left:auto;background:var(--navy);color:#fff;border-color:var(--navy);font-weight:600}
+@media(max-width:640px){.pill{padding:0 11px;font-size:12px}.pill.demo{margin-left:0}}
+
+.tag{pointer-events:auto;border:0;background:none;padding:2px;display:flex;flex-direction:column;align-items:center;gap:4px;min-height:40px;transition:opacity .3s}
+.tag .lab{background:#fff;border-radius:10px;padding:4px 10px 4px 5px;font-size:12.5px;font-weight:600;box-shadow:0 3px 10px rgba(20,30,50,.16);white-space:nowrap;display:flex;gap:7px;align-items:center;transition:transform .25s,background .25s,color .25s}
+.tag .lab b{display:inline-grid;place-items:center;width:21px;height:21px;border-radius:50%;background:var(--navy);color:#fff;font-size:11px}
+.tag .pins{display:flex;gap:3px;transition:transform .25s}
+.tag.hov .lab,.tag.sel .lab{transform:translateY(-6px);background:var(--blue);color:#fff}
+.tag.hov .lab b,.tag.sel .lab b{background:#fff;color:var(--blue)}
+.tag.hov .pins,.tag.sel .pins{transform:translateY(-6px)}
+.tag.hl .lab{box-shadow:0 0 0 3px #f5b400,0 3px 10px rgba(20,30,50,.16)}
+.pin{font-size:10px;font-weight:600;color:#fff;border-radius:999px;padding:0 6px;line-height:17px}
+.pin.s{background:var(--blue)}.pin.r{background:var(--red)}
+.noS .pin.s,.noR .pin.r{display:none}
+.fw{pointer-events:auto;border:0;background:none;padding:6px 0;min-height:40px;display:flex;align-items:center;transition:opacity .3s}
+.fw span{background:rgba(255,255,255,.94);border-radius:8px;padding:2px 9px;font-size:11.5px;font-weight:500;white-space:nowrap;box-shadow:0 2px 6px rgba(20,30,50,.1)}
+.fw.acc span{background:#d7ecfa;color:#164a80;font-weight:600}
+.let{pointer-events:auto;border:0;background:none;padding:0;width:40px;height:40px;display:grid;place-items:center;transition:opacity .3s}
+.let span{width:27px;height:27px;border-radius:50%;background:var(--navy);color:#fff;font-size:12.5px;font-weight:700;display:grid;place-items:center;box-shadow:0 2px 8px rgba(20,30,50,.25);transition:transform .2s,background .2s}
+.let:hover span,.let.on span{transform:scale(1.12)}
+.let.cur span{background:var(--blue)}
+.sea{font-style:italic;color:#4a7aa3;font-size:15px;font-weight:500;white-space:nowrap}
+.focus .tag:not(.on),.focus .fw:not(.on),.focus .let:not(.on){opacity:.2}
+.tok{display:flex;flex-direction:column;align-items:center;gap:3px;transform:translateY(-38px);pointer-events:none}
+.tok svg{width:66px;height:50px;filter:drop-shadow(0 3px 4px rgba(0,0,0,.22))}
+.tok .nm{background:var(--navy);color:#fff;border-radius:999px;padding:2px 11px;font-size:11.5px;font-weight:600;white-space:nowrap}
+.tok .tc{background:#dceeff;color:#164a80;border-radius:999px;padding:0 8px;font-size:10.5px;font-weight:600}
+.pop{animation:pop .55s cubic-bezier(.3,1.6,.5,1)}
+@keyframes pop{0%{transform:translateY(-38px) scale(.25);opacity:.3}100%{transform:translateY(-38px) scale(1);opacity:1}}
+.chip{display:block;font-size:11px;font-weight:600;border-radius:999px;padding:2px 9px;white-space:nowrap;pointer-events:none}
+.chip.g{background:#e3f5ea;color:#1c6b3d;border:1px solid #9ed3b2;animation:rise 2.6s ease-out both}
+.chip.o{background:#fff1e3;color:#9a4d06;border:1px solid #f4c08a}
+@keyframes rise{0%{opacity:0;transform:translateY(12px)}15%{opacity:1}70%{opacity:1}100%{opacity:0;transform:translateY(-50px)}}
+
+#detail{position:absolute;z-index:5;top:var(--barH,62px);right:10px;bottom:10px;width:min(350px,calc(100% - 20px));background:#fff;border-radius:16px;box-shadow:0 12px 40px rgba(20,30,50,.2);transform:translateX(calc(100% + 30px));transition:transform .35s ease,visibility .35s;visibility:hidden;display:flex;flex-direction:column;overflow:hidden}
+#detail.open{transform:none;visibility:visible}
+#din{overflow:auto;padding:10px 16px 18px;flex:1;font-size:14px}
+#din:focus{outline:none}
+@media(max-width:640px){#detail{top:auto;left:8px;right:8px;bottom:8px;width:auto;height:58%;transform:translateY(calc(100% + 30px))}}
+.crumb{min-height:40px;border:0;background:none;padding:0 4px;color:var(--blue);font-weight:600;font-size:13px;display:inline-flex;align-items:center;gap:6px}
+.hd{display:flex;gap:12px;align-items:center;margin:4px 0 8px}
+.num{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--navy);color:#fff;font-weight:700}
+.num.lk{background:var(--blue)}.num.fwk{background:#d7ecfa;color:#164a80}
+#din h3{margin:0;font-size:19px;line-height:1.2}
+.sub{margin:2px 0 0;color:var(--mute);font-size:13px}
+.tabs{display:flex;gap:3px;background:#f1f3f6;padding:4px;border-radius:12px;margin:8px 0 12px;flex-wrap:wrap}
+.tabs button{flex:1 1 auto;min-height:40px;border:0;border-radius:9px;background:none;font-size:12.5px;font-weight:500;padding:0 7px}
+.tabs button[aria-pressed=true]{background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.1);font-weight:600}
+dl.kv{display:grid;grid-template-columns:minmax(0,7.5em) minmax(0,1fr);gap:7px 12px;margin:0}
+dl.kv dt{color:var(--mute);font-size:12.5px}
+dl.kv dd{margin:0}
+ol.steps{padding-left:22px;margin:0}ol.steps li{margin:0 0 7px}
+ul.bl{padding-left:18px;margin:0}ul.bl li{margin:0 0 6px}
+ul.bl.g li::marker{color:var(--green)}ul.bl.o li::marker{color:var(--orange)}ul.bl.p li::marker{color:var(--blue)}
+.rows{display:grid;gap:8px}
+.row{border:1px solid var(--line);border-radius:10px;padding:7px 10px}
+.row .ft{font-size:12px;color:var(--mute);font-weight:500}
+.row .doc{font-weight:600;font-size:13.5px}
+.row .md{font-size:12.5px;color:var(--mute)}
+.row.g{border-left:4px solid var(--green)}.row.o{border-left:4px solid var(--orange)}
+#din h4{font-size:13px;margin:14px 0 6px}
+.codes{display:grid;gap:5px;margin:14px 0}
+.code{display:flex;gap:8px;align-items:center;min-height:40px;text-align:left;border:1px solid var(--line);background:#fff;border-radius:10px;padding:5px 9px;font-size:12.5px;width:100%}
+.code b{flex:none;font-size:11px;color:#fff;border-radius:999px;padding:1px 7px}
+.code.s b{background:var(--blue)}.code.r b{background:var(--red)}
+.code[aria-pressed=true]{border-color:#f5b400;background:#fff8e1}
+.code:hover{border-color:var(--blue)}
+.nav{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}
+.nav button{min-height:40px;border:1px solid var(--line);background:#f7f8fa;border-radius:10px;font-size:12px;padding:4px 8px;line-height:1.25}
+.nav button:not(:disabled):hover{border-color:var(--blue)}
+.nav button:disabled{opacity:.4}
+.step{margin:2px 0 0;font-size:12.5px;font-weight:600;color:var(--blue)}
+.prog{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:4px 0 8px}
+.prog button{height:40px;border:0;background:none;padding:0;position:relative}
+.prog button::after{content:"";position:absolute;left:0;right:0;top:17px;height:7px;border-radius:4px;background:#dfe4ea}
+.prog .done::after{background:#94b8e6}.prog .cur::after{background:var(--blue)}
+.ctl{display:flex;gap:6px}
+.ctl button{min-height:40px;min-width:44px;border:1px solid var(--line);background:#fff;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 12px;font-size:13px;font-weight:500}
+.ctl .pp{flex:1;background:var(--navy);color:#fff;border-color:var(--navy)}
+.cl{display:flex;flex-wrap:wrap;gap:5px;padding:0;margin:0;list-style:none}
+.cl li{font-size:12px;border-radius:999px;padding:3px 10px}
+.cl.g li{background:#e3f5ea;color:#1c6b3d}.cl.o li{background:#fff1e3;color:#9a4d06}
+.chg{background:#eef4fc;border-radius:10px;padding:9px 11px;font-size:13.5px;margin:0}
+.lead{margin:0 0 10px}
+</style>
+<main>
+  <div class="stage" id="stage">
+    <div id="gl"></div>
+    <div id="lbl"></div>
+    <div class="load" id="load">Chargement de la maquette 3D…</div>
+    <div class="bar" id="bar" role="toolbar" aria-label="Filtres de la carte">
+      <button class="pill" data-f="phys" aria-pressed="true"><span class="dot" style="background:var(--blue)"></span>Physique</button>
+      <button class="pill" data-f="info" aria-pressed="true"><span class="dot" style="background:var(--green)"></span>Information</button>
+      <button class="pill" data-f="fin" aria-pressed="true"><span class="dot" style="background:var(--orange)"></span>Financier</button>
+      <button class="pill" data-f="S" aria-pressed="true"><span class="dot" style="background:var(--blue);border-radius:3px"></span>Solution S</button>
+      <button class="pill" data-f="R" aria-pressed="true"><span class="dot" style="background:var(--red);border-radius:3px"></span>Risques R</button>
+      <button class="pill demo" id="demoBtn" data-demo="start">▶ Démo : suivre le produit</button>
+    </div>
+    <section id="detail" aria-label="Détail" aria-live="polite"><div id="din" tabindex="-1"></div></section>
+  </div>
+
+<style>
+aside{background:#fff;border-radius:20px;padding:10px 14px 16px;max-height:calc(var(--stageH) + 12px);overflow:auto}
+@media(max-width:900px){aside{max-height:none}}
+aside h2{font-size:13.5px;font-weight:600;color:var(--mute);margin:14px 0 6px}
+aside h2:first-child{margin-top:4px}
+.list{display:grid;gap:4px}
+.it{min-height:40px;text-align:left;border:1px solid transparent;background:#f5f6f8;border-radius:10px;padding:5px 10px;display:flex;gap:9px;align-items:center;font-size:13px;width:100%;line-height:1.3}
+.it:hover{border-color:var(--blue)}
+.it .n{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:var(--navy);color:#fff;font-size:11px;font-weight:700}
+.it .n.fwk{background:#d7ecfa;color:#164a80}
+.it .n.s{background:var(--blue);border-radius:7px;width:30px}.it .n.r{background:var(--red);border-radius:7px;width:30px}
+.it[aria-pressed=true]{border-color:#f5b400;background:#fff8e1}
+.hit{margin-top:6px;font-size:12.5px;background:#fff8e1;border-radius:10px;padding:8px 10px;display:grid;gap:4px}
+.hit:empty{display:none}
+.hit p{margin:0 0 2px}
+.hit button{min-height:40px;border:1px solid #f1d88a;background:#fff;border-radius:9px;text-align:left;padding:4px 10px;font-size:12.5px}
+.note{font-size:12px;color:var(--mute);margin:14px 0 0}
+</style>
+  <aside id="side" aria-label="Index de la carte"></aside>
+</main>
+
+<script>setTimeout(()=>{const l=document.getElementById('load');if(l&&l.isConnected)l.textContent="La maquette 3D n'a pas pu se charger. Vérifiez la connexion puis rechargez la page."},15000)</script>
+<script src="lib/lucide.min.js"></script>
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js","three/addons/controls/OrbitControls.js":"./lib/OrbitControls.js","three/addons/renderers/CSS2DRenderer.js":"./lib/CSS2DRenderer.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const v = s => esc(s).replace(/(à vérifier|à confirmer|à préciser)/g, '<mark>$1</mark>');
+const icons = () => { try { window.lucide?.createIcons?.(); } catch (e) {} };
+const RM = matchMedia('(prefers-reduced-motion: reduce)');
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const D2R = THREE.MathUtils.degToRad;
+const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+
+/* ================= DONNÉES ================= */
+const SOL = {
+  S1: "Caisses isothermes + glace à bord",
+  S2: "Chambre froide au port",
+  S3: "Camion frigorifique + enregistreur de température",
+  S4: "Capteurs de température connectés",
+  S5: "Application de traçabilité (n° de lot + QR code)"
+};
+const RISK = {
+  R1: "À bord avant glaçage",
+  R2: "Attente au quai",
+  R3: "Halle pendant la criée",
+  R4: "Entre la vente et l'expédition",
+  R5: "Chargement / déchargement",
+  R6: "Transport",
+  R7: "Étal et dernier kilomètre"
+};
+const XS = [-42, -28, -14, 0, 14, 28, 42];
+const ZA = -6, ZP = 2.2, ZI = 4, ZF = 5.8;
+const LY = [4.6, 6.2, 6.2, 5.4, 6.6, 5.6, 5.8];
+
+const ACTORS = [
+  { name: "Barque artisanale", short: "Barque", sub: "Patron-pêcheur, équipage, coopérative",
+    role: "Le poisson est mis sous glace dès la capture.",
+    temp: "Mise sous glace immédiate, viser 0 à +2 °C", dur: "Durée de la marée (à vérifier)",
+    equip: "Caisses isothermes, glace en paillettes, bâche, capteur témoin",
+    S: ["S1", "S4"], R: ["R1"],
+    phys: ["Capture du poisson", "Mise en caisse isotherme sous glace en paillettes dès la capture (S1)", "Caisses bâchées, à l'abri du soleil", "Retour au port et débarquement des caisses au quai"],
+    info: [["Patron-pêcheur", "DPM", "Déclaration de captures (annexe 1a)", "Formulaire (support à vérifier)"],
+           ["Capteur témoin (S4)", "Application (S5)", "Relevés de température à bord", "Capteur connecté, synchronisé au port"]],
+    fin: [["Patron-pêcheur", "Fabrique de glace", "Achat de la glace avant la marée", "Mode de paiement à vérifier"],
+          ["Patron-pêcheur", "Équipage", "Part d'équipage sur le produit de la vente", "Après la vente, clé de partage à vérifier"],
+          ["Produit de la vente", "CNSS", "Retenues CNSS opérées sur la vente", "Taux à vérifier"]],
+    demo: { expl: "Le poisson pêché passe tout de suite en caisse isotherme sous glace en paillettes. Un capteur témoin enregistre la température pendant la marée.",
+            docs: ["Déclaration de captures", "Relevés T° à bord"],
+            money: ["Rien encore : le pêcheur sera payé par l'ONP après la criée, net de la taxe ONP (taux à vérifier)"],
+            change: "Les caisses isothermes et la glace dès la capture (S1) réduisent le risque R1 ; le capteur témoin (S4) prouve la température à bord." } },
+  { name: "Halle ONP", short: "Halle", sub: "Office national des pêches, halle au poisson",
+    role: "Identification, pesée, inspection ONSSA, criée digitalisée ; l'ONP encaisse et reverse.",
+    temp: "Glace fondante, halle sous abri", dur: "Durée de la criée à vérifier (ONP Agadir)",
+    equip: "Balances, caisses normalisées, écran d'enchères",
+    S: ["S1", "S5"], R: ["R2", "R3"],
+    phys: ["Réception des caisses au quai", "Identification et pesée des lots", "Inspection sanitaire ONSSA", "Reglaçage, exposition sous abri", "Vente à la criée digitalisée", "Remise des lots adjugés au mareyeur"],
+    info: [["ONP", "Patron-pêcheur", "Ticket-récépissé (pesée, lot)", "Ticket imprimé / système ONP"],
+           ["ONSSA", "ONP, acheteurs", "Attestation de salubrité", "Document officiel"],
+           ["ONP", "Acheteurs", "Prix de criée", "Écran d'enchères"],
+           ["ONP", "Mareyeur", "ETA des lots + bon de sortie", "Système ONP / papier"]],
+    fin: [["Mareyeur", "ONP", "Prix d'adjudication", "Règles de paiement ONP à vérifier"],
+          ["ONP", "Patron-pêcheur", "Produit de la vente, net de la taxe et des retenues", "Délai à vérifier"],
+          ["Vendeur (pêcheur)", "ONP", "Taxe parafiscale ONP à la charge du vendeur (décret 2-74-531)", "Retenue sur la vente, taux à vérifier"]],
+    demo: { expl: "Les caisses sont pesées, identifiées et inspectées, puis vendues à la criée digitalisée. L'ONP encaisse l'acheteur et reverse au pêcheur.",
+            docs: ["Ticket-récépissé", "Attestation de salubrité", "Prix de criée"],
+            change: "Les caisses restent sous glace pendant l'attente et la criée (R2, R3) ; le ticket et les relevés alimentent l'application (S5)." } },
+  { name: "Mareyeur", short: "Mareyeur", sub: "Mareyeur-expéditeur",
+    role: "Trie, reglace, crée le lot et l'étiquette QR, stocke en chambre froide.",
+    temp: "0 à +2 °C", dur: "Quelques heures à une nuit (à vérifier)",
+    equip: "Chambre froide (S2), atelier, glace, étiquettes QR",
+    S: ["S2", "S4", "S5"], R: ["R4"],
+    phys: ["Enlèvement des lots adjugés", "Passage en chambre froide au port (S2)", "Tri et reglaçage en atelier", "Constitution du lot et étiquetage QR", "Stockage à 0/+2 °C avant expédition", "Chargement rapide dans le camion"],
+    info: [["Mareyeur", "Administration (à vérifier)", "Déclaration de cession (annexe 4.a)", "Formulaire réglementaire"],
+           ["Mareyeur", "Application (S5)", "N° de lot + QR code", "Application de traçabilité"],
+           ["Capteur de la chambre froide (S4)", "Application", "Relevés de température", "Capteur connecté"],
+           ["Mareyeur", "Transporteur", "Bon de livraison + consignes de température", "Papier + application"]],
+    fin: [["Mareyeur", "ONP", "Prix d'adjudication des lots", "Règles ONP à vérifier"],
+          ["Mareyeur", "Fabrique de glace", "Glace de reglaçage", "À vérifier"],
+          ["Mareyeur", "Exploitant de la chambre froide", "Location de chambre froide", "À vérifier"],
+          ["Mareyeur", "Transporteur", "Prix du transport", "Délai à vérifier"]],
+    demo: { expl: "Le mareyeur trie et reglace, crée le lot avec son QR code, puis garde les caisses en chambre froide jusqu'au départ du camion.",
+            docs: ["Bon de sortie", "Déclaration de cession", "N° de lot + QR"],
+            change: "La chambre froide au port (S2) couvre l'attente entre la vente et l'expédition (R4) ; le lot et le QR (S5) suivent le poisson jusqu'au bout." } },
+  { name: "Transporteur", short: "Transporteur", sub: "Transport sous température dirigée",
+    role: "Transport sous température dirigée ; relevés conservés au moins 1 an et consultables par l'ONSSA (arrêté 3283-17).",
+    temp: "Glace fondante ; congelé −18 °C (à confirmer)", dur: "Selon la distance",
+    equip: "Camion frigorifique, enregistreur, capteur GPS/T°",
+    S: ["S3", "S4"], R: ["R5", "R6"],
+    phys: ["Caisse du camion déjà froide avant le chargement", "Chargement des caisses étiquetées, portes ouvertes le moins longtemps possible", "Trajet sous froid (S3)", "Déchargement au marché de gros"],
+    info: [["Enregistreur + capteur (S4)", "Transporteur, application", "Relevés de température, conservés au moins 1 an", "Enregistreur, capteur GPS/T°"],
+           ["Application", "Mareyeur, transporteur", "Alertes de dépassement de température", "Notification"],
+           ["Transporteur", "ONSSA", "Relevés consultables sur demande", "Archives (arrêté 3283-17)"],
+           ["Grossiste", "Transporteur", "Bon de livraison signé", "Papier / application"]],
+    fin: [["Mareyeur", "Transporteur", "Prestation de transport", "Délai à vérifier"]],
+    demo: { expl: "Les caisses voyagent dans un camion frigorifique. L'enregistreur et le capteur connecté suivent la température et la position.",
+            docs: ["Bon de livraison", "Relevés T° (≥ 1 an)", "Alertes"],
+            change: "Camion frigorifique + enregistreur (S3) et capteurs connectés (S4) : une alerte part dès que la température dérive au chargement ou en route (R5, R6)." } },
+  { name: "Marché de gros", short: "Marché de gros", sub: "Grossiste, deuxième vente",
+    role: "2e vente aux détaillants.",
+    temp: "Glace fondante", dur: "À vérifier",
+    equip: "Chambres froides, glace",
+    S: ["S5"], R: [],
+    phys: ["Réception et contrôle des caisses (température, étiquette)", "Stockage en chambre froide, sous glace", "Vente aux détaillants", "Préparation des commandes"],
+    info: [["Grossiste", "Application (S5)", "Scan du QR à la réception", "Application de traçabilité"],
+           ["Détaillant", "Grossiste", "Commande", "Téléphone / application"],
+           ["Grossiste", "Détaillant", "Facture + historique du lot (QR)", "Papier + application"]],
+    fin: [["Grossiste", "Mareyeur", "Achat du poisson (2e vente)", "À vérifier"],
+          ["Grossiste", "Marché de gros", "Frais du marché", "À vérifier"],
+          ["Détaillant", "Grossiste", "Achat du poisson", "Délai à vérifier"]],
+    demo: { expl: "Le grossiste réceptionne les caisses, scanne le QR, les garde au froid et revend aux détaillants.",
+            docs: ["BL signé", "Facture", "Historique du lot"],
+            change: "Le scan du QR (S5) donne tout l'historique du lot, relevés de température compris, avant d'accepter la livraison." } },
+  { name: "Détaillant", short: "Détaillant", sub: "Poissonnier, grande surface, restaurant",
+    role: "Vend au consommateur final, sur étal glacé ou en vitrine.",
+    temp: "Étal sur glace ou vitrine 0/+2 °C", dur: "Quelques heures à quelques jours (à vérifier)",
+    equip: "Étal glacé, vitrine",
+    S: ["S5"], R: ["R7"],
+    phys: ["Réception et mise en étal glacé ou en vitrine", "Reglaçage régulier de l'étal", "Préparation à la demande (vidage, filetage)", "Vente au consommateur"],
+    info: [["Détaillant", "Grossiste", "Commandes", "Téléphone / application"],
+           ["Détaillant", "Consommateur", "Étiquette (espèce, origine, date de capture) + QR", "Étiquette sur l'étal"]],
+    fin: [["Détaillant", "Grossiste", "Achat du poisson", "Délai à vérifier"],
+          ["Consommateur", "Détaillant", "Prix de détail (TVA selon le régime, à vérifier)", "Comptant ou carte"]],
+    demo: { expl: "Le poisson est présenté sur un lit de glace, avec une étiquette qui donne l'espèce, l'origine et la date de capture.",
+            docs: ["Commande", "Étiquette + QR"],
+            change: "L'étiquette avec QR (S5) rend la traçabilité visible au client ; l'étal glacé limite le risque R7." } },
+  { name: "L'assiette", short: "Consommateur", sub: "Consommateur",
+    role: "Achat, sac isotherme, réfrigérateur, cuisson ; départ du flux financier.",
+    temp: "Sac isotherme puis réfrigérateur", dur: "Consommation rapide (délai à vérifier selon l'espèce)",
+    equip: "Sac isotherme, réfrigérateur",
+    S: ["S5"], R: ["R7"],
+    phys: ["Achat à l'étal", "Transport dans un sac isotherme", "Stockage au réfrigérateur", "Cuisson et service"],
+    info: [["Consommateur", "Application (S5)", "Scan du QR : origine, date de capture, historique de température", "Smartphone"],
+           ["Consommateur", "Détaillant, application", "Avis", "Application"]],
+    fin: [["Consommateur", "Détaillant", "Prix de détail, TVA comprise selon le cas (à vérifier)", "Comptant ou carte"]],
+    demo: { expl: "Dernier kilomètre : sac isotherme, réfrigérateur, puis cuisson. C'est ici que part l'argent qui remonte toute la chaîne.",
+            docs: ["Scan du QR", "Avis"],
+            change: "Le consommateur scanne le QR (S5) et voit l'histoire du poisson ; le sac isotherme et le réfrigérateur couvrent le dernier kilomètre (R7)." } }
+];
+
+const LINKS = [
+  { id: "A", a: 0, b: 1, title: "Barque → Halle", S: ["S1", "S4"],
+    phys: ["Caisses isothermes sous glace débarquées (S1)", "Capteur témoin dans les caisses (S4)"],
+    info: ["Déclaration de captures → DPM (annexe 1a)", "Ticket-récépissé remis par l'ONP", "Attestation de salubrité ONSSA", "Relevés de température → application (S5)"],
+    fin: ["L'ONP reverse au pêcheur le produit de la vente, net de la taxe ONP (taux à vérifier)"],
+    pay: ["Produit net → pêcheur"] },
+  { id: "B", a: 1, b: 2, title: "Halle → Mareyeur", S: ["S2"],
+    phys: ["Lots pesés, reglacés et adjugés", "Passage en chambre froide au port (S2)"],
+    info: ["Prix de criée", "ETA des lots", "Bon de sortie"],
+    fin: ["Le mareyeur paie le prix d'adjudication à l'ONP"],
+    pay: ["Prix d'adjudication → ONP"] },
+  { id: "C", a: 2, b: 3, title: "Mareyeur → Transporteur", S: ["S5"],
+    phys: ["Tri et reglaçage", "Caisses étiquetées", "Chargement rapide"],
+    info: ["Déclaration de cession (annexe 4.a)", "N° de lot + QR code (S5)", "Bon de livraison", "Consignes de température"],
+    fin: ["Le mareyeur paie le transporteur (délai à vérifier)"],
+    pay: ["Transport payé par le mareyeur"] },
+  { id: "D", a: 3, b: 4, title: "Transporteur → Marché de gros", S: ["S3", "S4"],
+    phys: ["Trajet sous froid en camion frigorifique (S3)"],
+    info: ["Enregistreur + capteur connecté (S4)", "Relevés conservés au moins 1 an (arrêté 3283-17)", "Alertes de température", "Bon de livraison signé"],
+    fin: ["Le grossiste paie le mareyeur (2e vente)", "Frais du marché (à vérifier)"],
+    pay: ["2e vente → mareyeur", "Frais du marché"] },
+  { id: "E", a: 4, b: 5, title: "Grossiste → Détaillant", S: ["S5"],
+    phys: ["Poisson sous glace livré au détaillant"],
+    info: ["Commande", "Facture", "Historique du lot via le QR (S5)"],
+    fin: ["Le détaillant paie le grossiste (délai à vérifier)"],
+    pay: ["Détaillant → grossiste"] },
+  { id: "F", a: 5, b: 6, title: "Détaillant → Consommateur", S: ["S5"],
+    phys: ["Étal glacé", "Sac isotherme", "Réfrigérateur"],
+    info: ["Étiquette : espèce, origine, date de capture + QR (S5)", "Avis du consommateur"],
+    fin: ["Le consommateur paie le prix de détail"],
+    pay: ["Prix de détail → détaillant"] }
+];
+
+const FW = [
+  { name: "Fabrique de glace", x: -33, to: 1, color: 0xe6f4fb, S: ["S1"],
+    desc: "Fournit la glace en paillettes aux barques et aux mareyeurs, au port." },
+  { name: "DPM pêche maritime", x: -23, to: 1, color: 0xf2f3f5, S: [],
+    desc: "Département de la pêche maritime : reçoit la déclaration de captures (annexe 1a) et encadre l'activité au débarquement." },
+  { name: "ONSSA", x: -13, to: 2, color: 0xf2f3f5, S: [],
+    desc: "Sécurité sanitaire : inspection à la halle, attestation de salubrité, contrôle des établissements et des relevés de température (arrêté 3283-17)." },
+  { name: "Application + capteurs", x: 1, to: 3, color: 0xbfe1f5, acc: true, S: ["S4", "S5"],
+    desc: "Notre outil : capteurs de température connectés (S4) et application de traçabilité avec n° de lot et QR code (S5). Les relevés sont visibles par tous les maillons." },
+  { name: "État / CNSS / banques", x: 28, to: 5, color: 0xf2f3f5, S: [],
+    desc: "TVA, retenues CNSS, paiements et crédits. Montants et taux à vérifier." }
+];
+
+/* ---- Formes du produit pour la démo (SVG) ---- */
+const K = 'stroke="#1d2b4f" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"';
+const svg = b => `<svg viewBox="0 0 64 48" aria-hidden="true">${b}</svg>`;
+const fishP = (dx, dy, s, fill) => `<g transform="translate(${dx} ${dy}) scale(${s})"><path d="M8 24C16 13 36 12 46 22L56 15V33L46 26C36 36 16 35 8 24Z" fill="${fill}" ${K}/><path d="M21 18q-3 6 0 12" fill="none" ${K}/><circle cx="15" cy="22" r="1.9" fill="#1d2b4f"/></g>`;
+const qr = (x, y) => `<g transform="translate(${x} ${y})"><rect width="11" height="11" rx="1" fill="#fff" ${K}/><rect x="2" y="2" width="3" height="3" fill="#1d2b4f"/><rect x="6.5" y="2" width="2.5" height="2.5" fill="#1d2b4f"/><rect x="2" y="6.5" width="2.5" height="2.5" fill="#1d2b4f"/><rect x="6" y="6" width="3" height="3" fill="#1d2b4f"/></g>`;
+const crate = (x, y, w, h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2" fill="#f3f6f9" ${K}/><path d="M${x + 3} ${y + h / 2}H${x + w - 3}" ${K}/>`;
+const iceTop = `<path d="M10 17l4-5 4 5 4-6 4 6 4-5 4 5 4-6 4 6 4-5 4 5" fill="#fff" stroke="#8cc7e6" stroke-width="1.4" stroke-linejoin="round"/>`;
+const FORMS = [
+  { name: "Poisson frais", svg: svg(fishP(0, 0, 1, "#8fbfe6")) },
+  { name: "Caisse isotherme sous glace", svg: svg(`${iceTop}<rect x="8" y="17" width="48" height="25" rx="3" fill="#e6f5fd" ${K}/><rect x="24" y="25" width="16" height="4" rx="2" fill="#fff" ${K}/>`) },
+  { name: "Caisse « LOT »", svg: svg(`${iceTop}<rect x="8" y="17" width="48" height="25" rx="3" fill="#e6f5fd" ${K}/><rect x="30" y="24" width="22" height="12" rx="2" fill="#fff" ${K}/><text x="41" y="33" text-anchor="middle" font-size="8" font-weight="700" font-family="Poppins,sans-serif" fill="#1d2b4f">LOT</text>`) },
+  { name: "Caisses étiquetées QR", svg: svg(`${crate(10, 25, 44, 17)}${crate(10, 8, 44, 17)}${qr(40, 28)}${qr(40, 11)}`) },
+  { name: "Camion frigorifique", svg: svg(`<rect x="3" y="9" width="39" height="26" rx="2" fill="#fff" ${K}/><path d="M42 18h9l8 8v9H42Z" fill="#2f6fc4" ${K}/><path d="M46 21h4l5 5h-9Z" fill="#cfe2f3" ${K}/><path d="M22 15v14M16 18l12 8M16 26l12-8" stroke="#2f6fc4" stroke-width="1.8" stroke-linecap="round"/><circle cx="13" cy="38" r="5" fill="#2b3038" ${K}/><circle cx="50" cy="38" r="5" fill="#2b3038" ${K}/>`) },
+  { name: "Caisses QR livrées", svg: svg(`${crate(4, 26, 27, 16)}${crate(33, 26, 27, 16)}${crate(18, 9, 27, 16)}${qr(17, 29)}${qr(46, 29)}`) },
+  { name: "Poisson sur lit de glace", svg: svg(`<path d="M3 40c4-7 8-7 11 0 3-7 8-7 11 0 3-7 8-7 11 0 3-7 8-7 11 0 3-7 8-7 13 0Z" fill="#eef8fe" stroke="#8cc7e6" stroke-width="1.4" stroke-linejoin="round"/>${fishP(4, 4, .86, "#8fbfe6")}`) },
+  { name: "Dans l'assiette", svg: svg(`<ellipse cx="32" cy="29" rx="28" ry="15" fill="#fff" ${K}/><ellipse cx="32" cy="29" rx="19" ry="9.5" fill="#f6f7f8" stroke="#c9d0d8" stroke-width="1.2"/>${fishP(13, 13, .5, "#dc9a5a")}<path d="M24 23l3 6M28 22l3 6" stroke="#9a5a22" stroke-width="1.2" stroke-linecap="round"/><path d="M44 31a7 7 0 0 1 10-4l-5 6Z" fill="#f5d547" ${K}/>`) }
+];
+
+/* ================= SCÈNE ================= */
+const stage = $('stage'), glBox = $('gl'), lblBox = $('lbl'), detail = $('detail'), din = $('din');
+let renderer;
+try { renderer = new THREE.WebGLRenderer({ antialias: true }); }
+catch (e) { $('load').textContent = "La 3D (WebGL) n'est pas disponible dans ce navigateur."; throw e; }
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+glBox.append(renderer.domElement);
+renderer.domElement.setAttribute('aria-label', "Maquette 3D de la chaîne du froid");
+const lr = new CSS2DRenderer();
+Object.assign(lr.domElement.style, { position: 'absolute', top: '0', left: '0', pointerEvents: 'none' });
+lblBox.append(lr.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xe4e8ec);
+const camera = new THREE.PerspectiveCamera(32, 1.6, 1, 1200);
+scene.add(new THREE.HemisphereLight(0xffffff, 0xb6c0ca, 1.55));
+const sun = new THREE.DirectionalLight(0xffffff, 1.9);
+sun.position.set(-28, 60, 34);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -80, right: 70, top: 45, bottom: -45, near: 1, far: 220 });
+sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03;
+scene.add(sun);
+
+const EDGE = new THREE.LineBasicMaterial({ color: 0x8b95a2, transparent: true, opacity: .5 });
+function mesh(geo, color, o = {}) {
+  const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color, flatShading: true }));
+  m.castShadow = o.shadow !== false; m.receiveShadow = true;
+  if (o.edges !== false) m.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo, 20), EDGE));
+  return m;
+}
+function box(w, h, d, color, x = 0, y = 0, z = 0, o) { const m = mesh(new THREE.BoxGeometry(w, h, d), color, o); m.position.set(x, y + h / 2, z); return m; }
+function prism(pts, depth, color, o) {
+  const s = new THREE.Shape(); pts.forEach(([x, y], i) => i ? s.lineTo(x, y) : s.moveTo(x, y));
+  const g = new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: false }); g.translate(0, 0, -depth / 2);
+  return mesh(g, color, o);
+}
+function cyl(rt, rb, h, seg, color, x, y, z, o) { const m = mesh(new THREE.CylinderGeometry(rt, rb, h, seg), color, o); m.position.set(x, y + h / 2, z); return m; }
+function flat(w, d, color, x, z, y = 0) {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshLambertMaterial({ color }));
+  m.rotation.x = -Math.PI / 2; m.position.set(x, y, z); m.receiveShadow = true; scene.add(m); return m;
+}
+let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+
+/* Sol, mer, quai, bordure verte, arbres */
+scene.add(box(140, 1, 46, 0xd8dde3, -13, -1.02, 0));
+flat(46, 44, 0xcfe5f4, -58, 0, 0.01);
+flat(3, 44, 0xe9dcc2, -33.5, 0, 0.015);
+flat(83, 36, 0xeceff2, 9.5, 0, 0.01);
+flat(87, 4, 0xcfe8d6, 11.5, -20, 0.012);
+flat(87, 4, 0xcfe8d6, 11.5, 20, 0.012);
+flat(4, 44, 0xcfe8d6, 53, 0, 0.012);
+for (let i = 0; i < 46; i++) {
+  const w = box(1 + rnd() * .9, .03, .13, 0xf4fafe, -79 + rnd() * 41, 0, -20 + rnd() * 40, { edges: false, shadow: false });
+  w.rotation.y = (rnd() - .5) * .3; scene.add(w);
+}
+function tree(x, z) {
+  const s = .8 + rnd() * .45;
+  const c = mesh(new THREE.ConeGeometry(.9 * s, 2.4 * s, 6), 0x9fd3b5);
+  c.position.set(x, .35 + 1.2 * s, z); c.rotation.y = rnd() * Math.PI;
+  scene.add(c, box(.28, .4, .28, 0xc2a284, x, 0, z, { edges: false }));
+}
+for (let x = -30.5; x <= 52; x += 3.3) { tree(x + rnd() * .8, -20 + (rnd() - .5) * 1.4); tree(x + rnd() * .8, 20 + (rnd() - .5) * 1.4); }
+for (let z = -16.5; z <= 17; z += 3.3) tree(53 + (rnd() - .5) * 1.2, z + rnd() * .6);
+
+/* Route des flux */
+scene.add(box(92, .06, 6.6, 0xf8f9fa, 1, 0, 4));
+
+/* ---- Acteurs ---- */
+const BUILD = [
+  g => { // 1 Barque
+    const hull = prism([[-3.6, 1.3], [4.6, 1.65], [3.4, .1], [-3, .1], [-3.7, .7]], 2.8, 0xf4f5f7); hull.position.y = -.55; g.add(hull);
+    g.add(box(7.1, .12, 2.5, 0x4a8fd6, .35, .72, 0), box(1.8, 1.35, 1.8, 0xffffff, -1.9, .84, 0), box(2.1, .15, 2.1, 0x2f6fc4, -1.9, 2.19, 0),
+          box(1.6, .8, 1.3, 0xbfe6f7, 1.7, .84, 0), box(1.7, .12, 1.4, 0xffffff, 1.7, 1.64, 0));
+    g.rotation.y = .22;
+  },
+  g => { // 2 Halle ONP
+    g.add(box(11, 3, 6, 0xffffff, 0, 0, 0));
+    for (const x of [-3.67, 0, 3.67]) { const r = prism([[-1.83, 0], [1.83, 0], [0, 1.15]], 6.2, 0xd8dee6); r.position.set(x, 3, 0); g.add(r); }
+    g.add(box(2.4, 1.9, .08, 0x9fb3c8, 0, 0, 3.04), box(9.2, .5, .06, 0xcfe2f3, 0, 2.1, 3.03));
+  },
+  g => { // 3 Mareyeur
+    g.add(box(5.5, 3.6, 5, 0xffffff, -1.5, 0, 0), box(5.8, .3, 5.3, 0xd8dee6, -1.5, 3.6, 0), box(1.3, 2, .08, 0x9fb3c8, -2.4, 0, 2.54),
+          box(4, 2.6, 4.4, 0xbfe1f5, 3.3, 0, 0), box(1.2, 1.9, .08, 0xffffff, 3.3, 0, 2.24), box(1.4, .5, 1, 0x9fb3c8, 3.3, 2.6, 0));
+  },
+  g => { // 4 Transporteur
+    g.add(box(8.4, .3, 2.3, 0x5b6470, 0, .55, 0), box(6.2, 2.8, 2.7, 0xffffff, -1.2, .85, 0), box(2.2, 2.1, 2.5, 0x2f6fc4, 3.1, .85, 0),
+          box(.08, .8, 2.1, 0xcfe2f3, 4.22, 1.9, 0), box(.9, .5, 1.6, 0xdfe6ee, 1.2, 3.65, 0));
+    for (const [x, z] of [[-3, 1.25], [-3, -1.25], [2.8, 1.25], [2.8, -1.25]]) {
+      const geo = new THREE.CylinderGeometry(.6, .6, .45, 10); geo.rotateX(Math.PI / 2);
+      const w = mesh(geo, 0x2b3038); w.position.set(x, .6, z); g.add(w);
+    }
+  },
+  g => { // 5 Marché de gros
+    g.add(box(10, 3, 7, 0xf8f8f8, 0, 0, 0), box(6, 1.3, 7.4, 0xd6dde5, 0, 3, 0), box(5.6, .6, .06, 0xcfe2f3, 0, 3.35, 3.72), box(3, 2, .08, 0x9fb3c8, 0, 0, 3.53));
+  },
+  g => { // 6 Détaillant
+    g.add(box(6, 3, 4.5, 0xffffff, 0, 0, 0), box(6.3, .3, 4.8, 0xd8dee6, 0, 3, 0), box(3.6, 1.4, .06, 0xcfe2f3, -.6, .5, 2.27), box(1, 2, .06, 0x9fb3c8, 2.1, 0, 2.27));
+    const aw = box(6.4, .15, 1.8, 0xf08a24, 0, 0, 0); aw.position.set(0, 2.6, 3); aw.rotation.x = .38; g.add(aw);
+  },
+  g => { // 7 L'assiette
+    g.add(box(5, 2.8, 4.2, 0xffffff, -1.3, 0, 0), box(1, 1.8, .06, 0x9fb3c8, -1.3, 0, 2.13));
+    const roof = prism([[-2.8, 0], [2.8, 0], [0, 1.9]], 4.6, 0xe07a5f); roof.position.set(-1.3, 2.8, 0); g.add(roof);
+    g.add(cyl(.12, .12, 1, 6, 0xb99572, 3.5, 0, 1.6), cyl(1.1, 1.1, .15, 12, 0xd9b88f, 3.5, 1, 1.6), cyl(.62, .5, .08, 16, 0xffffff, 3.5, 1.15, 1.6));
+  }
+];
+const actorGroups = [], actorMeshes = [], pickables = [];
+BUILD.forEach((fn, i) => {
+  const g = new THREE.Group(); fn(g);
+  g.position.set(XS[i], 0, i === 0 ? -5 : i === 3 ? -5.4 : ZA);
+  scene.add(g); actorGroups.push(g);
+  const list = [];
+  g.traverse(o => { if (o.isMesh) { o.userData = { a: i, base: o.material.color.clone() }; list.push(o); pickables.push(o); } });
+  actorMeshes.push(list);
+});
+
+/* ---- Encadrement (rangée avant) ---- */
+const fwMeshes = [];
+const gFwLinks = new THREE.Group(); scene.add(gFwLinks);
+FW.forEach((f, i) => {
+  const m = box(5, 1.4, 3.2, f.color, f.x, 0, 12.5); m.userData = { f: i }; scene.add(m); pickables.push(m); fwMeshes.push(m);
+  const pts = [V3(f.x, .14, 10.8), V3(XS[f.to], .14, -2.2)];
+  const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineDashedMaterial({ color: 0x2e9e5b, dashSize: .6, gapSize: .45 }));
+  line.computeLineDistances(); gFwLinks.add(line);
+});
+
+/* ---- Flux sur la route ---- */
+const gP = new THREE.Group(), gI = new THREE.Group(), gF = new THREE.Group(); scene.add(gP, gI, gF);
+LINKS.forEach(L => {
+  const x0 = XS[L.a] + 2.4, x1 = XS[L.b] - 2.4, len = x1 - x0 - 1.4;
+  gP.add(box(len, .08, .7, 0x3b7dd8, x0 + len / 2, .06, ZP, { shadow: false }));
+  const ap = prism([[0, -.9], [1.5, 0], [0, .9]], .08, 0x3b7dd8, { shadow: false }); ap.rotation.x = -Math.PI / 2; ap.position.set(x1 - 1.5, .1, ZP); gP.add(ap);
+  gF.add(box(len, .08, .7, 0xf08a24, x0 + 1.4 + len / 2, .06, ZF, { shadow: false }));
+  const af = prism([[0, -.9], [-1.5, 0], [0, .9]], .08, 0xf08a24, { shadow: false }); af.rotation.x = -Math.PI / 2; af.position.set(x0 + 1.5, .1, ZF); gF.add(af);
+  for (let x = x0; x < x1 - .4; x += 1.1) gI.add(box(.6, .08, .22, 0x2e9e5b, x + .3, .06, ZI, { edges: false, shadow: false }));
+});
+XS.forEach(x => { for (let z = -1.8; z <= .7; z += .6) scene.add(box(.16, .1, .16, 0xa3acb7, x, .03, z, { edges: false, shadow: false })); });
+
+/* ---- Étiquettes CSS2D ---- */
+const keyEls = [], tags = [], lets = [];
+function label(html, pos, key) {
+  const el = document.createElement('div'); el.innerHTML = html;
+  const node = el.firstElementChild;
+  const o = new CSS2DObject(el); o.position.copy(pos); scene.add(o);
+  if (key) { node.dataset.k = key; keyEls.push(node); }
+  return node;
+}
+ACTORS.forEach((a, i) => {
+  const pins = a.S.map(c => `<span class="pin s">${c}</span>`).join('') + a.R.map(c => `<span class="pin r">${c}</span>`).join('');
+  const t = label(`<button class="tag" data-go="actor:${i}" aria-label="${esc(`${i + 1}. ${a.name}`)}"><span class="lab"><b>${i + 1}</b>${esc(a.name)}</span><span class="pins">${pins}</span></button>`,
+    V3(XS[i], LY[i], i === 0 ? -5 : ZA), 'a' + i);
+  t.addEventListener('pointerenter', () => { hover = i; });
+  t.addEventListener('pointerleave', () => { if (hover === i) hover = -1; });
+  tags.push(t);
+});
+LINKS.forEach((L, i) => lets.push(label(`<button class="let" data-go="link:${i}" aria-label="${esc(`Liaison ${L.id} : ${L.title}`)}"><span>${L.id}</span></button>`, V3((XS[L.a] + XS[L.b]) / 2, .3, -.4), 'l' + i)));
+FW.forEach((f, i) => label(`<button class="fw${f.acc ? ' acc' : ''}" data-go="fw:${i}"><span>${esc(f.name)}</span></button>`, V3(f.x, 2.7, 12.5), 'f' + i));
+label(`<div class="sea">Océan Atlantique</div>`, V3(-60, .2, 9));
+
+/* ---- Jeton produit (démo) ---- */
+const tokWrap = document.createElement('div');
+const tokObj = new CSS2DObject(tokWrap); tokObj.visible = false; scene.add(tokObj);
+function setForm(k, pop) {
+  const f = FORMS[k];
+  tokWrap.innerHTML = `<div class="tok${pop ? ' pop' : ''}">${f.svg}<span class="nm">${esc(f.name)}</span><span class="tc">0/+2 °C</span></div>`;
+}
+
+/* ================= CAMÉRA ================= */
+const controls = new OrbitControls(camera, renderer.domElement);
+Object.assign(controls, { enableDamping: true, dampingFactor: .08, enablePan: false, minPolarAngle: D2R(25), maxPolarAngle: D2R(65),
+  minAzimuthAngle: D2R(-60), maxAzimuthAngle: D2R(60), minDistance: 16, maxDistance: 280 });
+let homeLock = true;
+controls.addEventListener('start', () => { homeLock = false; });
+
+function camFor(focus, width, reset) {
+  const W = stage.clientWidth || 800, H = stage.clientHeight || 600;
+  const wide = W > 640, open = detail.classList.contains('open');
+  const pw = open && wide ? detail.offsetWidth + 20 : 0;
+  const ph = open && !wide ? detail.offsetHeight + 16 : 0;
+  const tv = Math.tan(D2R(16));
+  const aspect = Math.max(W - pw, 160) / Math.max(H - ph, 160);
+  const dist = clamp((width / 2) / (tv * aspect) * 1.06, 16, 280);
+  const sph = new THREE.Spherical().setFromVector3(camera.position.clone().sub(controls.target));
+  sph.radius = dist;
+  if (reset || !isFinite(sph.theta)) { sph.phi = D2R(42); sph.theta = D2R(-12); }
+  else { sph.phi = clamp(sph.phi, D2R(30), D2R(58)); sph.theta = clamp(sph.theta, D2R(-50), D2R(50)); }
+  const visH = 2 * dist * tv, visW = visH * W / H, th = sph.theta, el = Math.PI / 2 - sph.phi;
+  const tgt = focus.clone();
+  if (pw) tgt.addScaledVector(V3(Math.cos(th), 0, -Math.sin(th)), pw / 2 / W * visW);
+  if (ph) tgt.addScaledVector(V3(Math.sin(th), 0, Math.cos(th)), ph / 2 / H * visH / Math.sin(el));
+  return { tgt, pos: tgt.clone().add(new THREE.Vector3().setFromSpherical(sph)) };
+}
+let fly = null;
+function flyTo(c) {
+  if (RM.matches) { controls.target.copy(c.tgt); camera.position.copy(c.pos); controls.update(); return; }
+  fly = { t: 0, dur: .8, t0: controls.target.clone(), p0: camera.position.clone(), t1: c.tgt, p1: c.pos };
+  controls.enabled = false;
+}
+const homeCam = () => camFor(V3(-1, 0, 1), (stage.clientWidth / stage.clientHeight) < 1 ? 92 : 98, true);
+
+/* ================= ÉTAT & PANNEAU ================= */
+let sel = null, tab = 'ov', hover = -1, code = null;
+const hl = new Set();
+const TABS = [["ov", "Vue d'ensemble"], ["phys", "Physique"], ["info", "Information"], ["fin", "Financier"]];
+
+function setOn(keys = new Set()) {
+  keyEls.forEach(n => n.classList.toggle('on', keys.has(n.dataset.k)));
+  tags.forEach((t, i) => t.classList.toggle('sel', (sel?.type === 'actor' && sel.i === i) || (demo.on && demo.step === i)));
+  lets.forEach((l, i) => l.classList.toggle('cur', sel?.type === 'link' && sel.i === i));
+}
+function paint(html) {
+  const a = document.activeElement;
+  let key = '';
+  if (a && din.contains(a)) for (const k of ['data-go', 'data-tab', 'data-demo', 'data-step', 'data-home', 'data-code'])
+    if (a.hasAttribute(k)) key += `[${k}="${CSS.escape(a.getAttribute(k))}"]`;
+  din.innerHTML = html; icons();
+  if (key) din.querySelector(key)?.focus({ preventScroll: true });
+}
+const tabsHTML = () => `<div class="tabs" aria-label="Onglets">${TABS.map(([k, l]) => `<button data-tab="${k}" aria-pressed="${tab === k}">${esc(l)}</button>`).join('')}</div>`;
+const codesHTML = (S, R) => (S.length + R.length) ? `<div class="codes">${S.map(c => `<button class="code s" data-code="${c}" aria-pressed="${code === c}"><b>${c}</b>${esc(SOL[c])}</button>`).join('')}${R.map(c => `<button class="code r" data-code="${c}" aria-pressed="${code === c}"><b>${c}</b>${esc(RISK[c])}</button>`).join('')}</div>` : '';
+const rowsInfo = rows => `<div class="rows">${rows.map(r => `<div class="row g"><div class="ft">${v(r[0])} → ${v(r[1])}</div><div class="doc">${v(r[2])}</div><div class="md">${v(r[3])}</div></div>`).join('')}</div>`;
+const rowsFin = rows => `<div class="rows">${rows.map(r => `<div class="row o"><div class="ft">${v(r[0])} paie → ${v(r[1])}</div><div class="doc">${v(r[2])}</div><div class="md">${v(r[3])}</div></div>`).join('')}</div>`;
+const ul = (arr, c) => `<ul class="bl ${c}">${arr.map(x => `<li>${v(x)}</li>`).join('')}</ul>`;
+const crumb = `<button class="crumb" data-home=""><i data-lucide="arrow-left"></i>Vue d'ensemble</button>`;
+
+function actorHTML(i) {
+  const a = ACTORS[i], fws = FW.filter(f => f.to === i);
+  let body;
+  if (tab === 'phys') body = `<ol class="steps">${a.phys.map(s => `<li>${v(s)}</li>`).join('')}</ol>`;
+  else if (tab === 'info') body = rowsInfo(a.info);
+  else if (tab === 'fin') body = rowsFin(a.fin);
+  else body = `<p class="lead">${v(a.role)}</p><dl class="kv"><dt>Température</dt><dd>${v(a.temp)}</dd><dt>Durée</dt><dd>${v(a.dur)}</dd><dt>Équipement</dt><dd>${v(a.equip)}</dd>${fws.length ? `<dt>Encadrement</dt><dd>${fws.map(f => esc(f.name)).join(', ')}</dd>` : ''}</dl>`;
+  const inL = i > 0 ? LINKS[i - 1] : null, outL = i < 6 ? LINKS[i] : null;
+  return `${crumb}
+  <div class="hd"><span class="num">${i + 1}</span><div><h3>${esc(a.name)}</h3><p class="sub">${esc(a.sub)}</p></div></div>
+  ${tabsHTML()}<div class="tp">${body}</div>
+  ${codesHTML(a.S, a.R)}
+  <div class="nav">
+    <button data-go="actor:${i - 1}" ${i ? '' : 'disabled'}>← ${i ? esc(ACTORS[i - 1].short) : 'Acteur précédent'}</button>
+    <button data-go="actor:${i + 1}" ${i < 6 ? '' : 'disabled'}>${i < 6 ? esc(ACTORS[i + 1].short) : 'Acteur suivant'} →</button>
+    <button data-go="link:${i - 1}" ${inL ? '' : 'disabled'}>Liaison entrante${inL ? ' ' + inL.id : ''}</button>
+    <button data-go="link:${i}" ${outL ? '' : 'disabled'}>Liaison sortante${outL ? ' ' + outL.id : ''}</button>
+  </div>`;
+}
+function linkHTML(i) {
+  const L = LINKS[i], A = ACTORS[L.a], B = ACTORS[L.b];
+  const risks = [...new Set([...A.R, ...B.R])];
+  let body;
+  if (tab === 'phys') body = ul(L.phys, 'p');
+  else if (tab === 'info') body = ul(L.info, 'g');
+  else if (tab === 'fin') body = ul(L.fin, 'o');
+  else body = `<h4>Physique →</h4>${ul(L.phys, 'p')}<h4>Information ↔</h4>${ul(L.info, 'g')}<h4>Financier ←</h4>${ul(L.fin, 'o')}`;
+  return `${crumb}
+  <div class="hd"><span class="num lk">${L.id}</span><div><h3>${esc(L.title)}</h3><p class="sub">Liaison ${L.id} · ${esc(A.name)} → ${esc(B.name)}</p></div></div>
+  ${tabsHTML()}<div class="tp">${body}</div>
+  <h4>Points à risque autour de cette liaison</h4>${risks.length ? codesHTML([], risks) : '<p class="sub">Aucun point à risque relevé ici.</p>'}
+  <h4>Solution mobilisée</h4>${codesHTML(L.S, [])}
+  <div class="nav">
+    <button data-go="actor:${L.a}">← ${esc(A.short)}</button>
+    <button data-go="actor:${L.b}">${esc(B.short)} →</button>
+    <button data-go="link:${i - 1}" ${i ? '' : 'disabled'}>Liaison précédente</button>
+    <button data-go="link:${i + 1}" ${i < 5 ? '' : 'disabled'}>Liaison suivante</button>
+  </div>`;
+}
+function fwHTML(i) {
+  const f = FW[i], a = ACTORS[f.to];
+  return `${crumb}
+  <div class="hd"><span class="num fwk"><i data-lucide="${f.acc ? 'smartphone' : 'landmark'}"></i></span><div><h3>${esc(f.name)}</h3><p class="sub">Encadrement et outils</p></div></div>
+  <p class="lead">${v(f.desc)}</p>
+  <h4>Travaille avec</h4>
+  <div class="nav"><button data-go="actor:${f.to}">${f.to + 1}. ${esc(a.name)} →</button></div>
+  ${f.S.length ? `<h4>Solution</h4>${codesHTML(f.S, [])}` : ''}`;
+}
+function renderPanel() {
+  if (demo.on) return paint(demoHTML());
+  if (!sel) return;
+  paint(sel.type === 'actor' ? actorHTML(sel.i) : sel.type === 'link' ? linkHTML(sel.i) : fwHTML(sel.i));
+}
+function open(type, i) {
+  const max = { actor: 6, link: 5, fw: 4 }[type];
+  if (i < 0 || i > max) return;
+  if (demo.on) { if (type === 'actor') { jump(i); return; } stopDemo(false); }
+  if (!sel || sel.type !== type) tab = 'ov';
+  sel = { type, i };
+  const keys = new Set();
+  if (type === 'actor') { keys.add('a' + i); if (i) keys.add('l' + (i - 1)); if (i < 6) keys.add('l' + i); FW.forEach((f, k) => f.to === i && keys.add('f' + k)); }
+  else if (type === 'link') { const L = LINKS[i]; keys.add('a' + L.a).add('a' + L.b).add('l' + i); }
+  else { keys.add('f' + i).add('a' + FW[i].to); }
+  const wasOpen = detail.classList.contains('open');
+  renderPanel(); detail.classList.add('open'); stage.classList.add('focus'); setOn(keys);
+  if (!wasOpen && !din.contains(document.activeElement)) din.focus({ preventScroll: true });
+  const c = type === 'actor' ? camFor(V3(XS[i], 1.5, -2), 22)
+    : type === 'link' ? camFor(V3((XS[LINKS[i].a] + XS[LINKS[i].b]) / 2, 1, 0), 36)
+    : camFor(V3(FW[i].x, 0, 8), 28);
+  flyTo(c); homeLock = false;
+}
+function home() {
+  sel = null; detail.classList.remove('open'); stage.classList.remove('focus'); setOn(); flyTo(homeCam()); homeLock = true;
+}
+
+/* Index latéral */
+$('side').innerHTML = `
+  <h2>Acteurs</h2><div class="list">${ACTORS.map((a, i) => `<button class="it" data-go="actor:${i}"><span class="n">${i + 1}</span>${esc(a.name)}</button>`).join('')}</div>
+  <h2>Encadrement et outils</h2><div class="list">${FW.map((f, i) => `<button class="it" data-go="fw:${i}"><span class="n fwk"><i data-lucide="${f.acc ? 'smartphone' : 'landmark'}"></i></span>${esc(f.name)}</button>`).join('')}</div>
+  <h2>Liaisons</h2><div class="list">${LINKS.map((L, i) => `<button class="it" data-go="link:${i}"><span class="n">${L.id}</span>${esc(L.title)}</button>`).join('')}</div>
+  <h2>Solution retenue</h2><div class="list">${Object.entries(SOL).map(([c, n]) => `<button class="it" data-code="${c}" aria-pressed="false"><span class="n s">${c}</span>${esc(n)}</button>`).join('')}</div><div class="hit" id="hitS" aria-live="polite"></div>
+  <h2>Points à risque</h2><div class="list">${Object.entries(RISK).map(([c, n]) => `<button class="it" data-code="${c}" aria-pressed="false"><span class="n r">${c}</span>${esc(n)}</button>`).join('')}</div><div class="hit" id="hitR" aria-live="polite"></div>
+  <p class="note">Glisser pour tourner, molette ou pincement pour zoomer. Flèches ← → : acteur précédent / suivant. Échap : retour. Les chiffres non confirmés sont marqués <mark>à vérifier</mark>.</p>`;
+
+function selectCode(c) {
+  code = code === c ? null : c;
+  hl.clear();
+  if (code) ACTORS.forEach((a, i) => { if (a.S.includes(code) || a.R.includes(code)) hl.add(i); });
+  tags.forEach((t, i) => t.classList.toggle('hl', hl.has(i)));
+  document.querySelectorAll('[data-code]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.code === code)));
+  $('hitS').innerHTML = ''; $('hitR').innerHTML = '';
+  if (!code) return;
+  const name = SOL[code] || RISK[code];
+  $(code[0] === 'S' ? 'hitS' : 'hitR').innerHTML = `<p><b>${esc(code)}</b> · ${esc(name)} — s'applique à :</p>${[...hl].map(i => `<button data-go="actor:${i}">${i + 1}. ${esc(ACTORS[i].name)}</button>`).join('') || '<p>Aucun acteur.</p>'}`;
+}
+
+/* ================= DÉMO ================= */
+const STOP = 4.3, TRAVEL = 2;
+const demo = { on: false, play: false, step: 0, phase: 'stop', t: 0, fx: {}, x0: 0, x1: 0 };
+const chips = [];
+function clearChips() { chips.splice(0).forEach(c => scene.remove(c.o)); }
+function chip(text, cls, pos) {
+  const el = document.createElement('div'); el.innerHTML = `<span class="chip ${cls}">${esc(text)}</span>`;
+  const o = new CSS2DObject(el); o.position.copy(pos); scene.add(o); return { o, el: el.firstElementChild };
+}
+function tokAt(x) { tokObj.position.set(x, 1.1, ZP); }
+function demoHTML() {
+  const k = demo.step, a = ACTORS[k];
+  const money = k ? LINKS[k - 1].fin : a.demo.money;
+  const atEnd = k === 6 && demo.phase === 'stop' && demo.t >= STOP;
+  return `<button class="crumb" data-demo="exit"><i data-lucide="x"></i>Quitter la démo</button>
+  <p class="step">Étape ${k + 1} sur 7</p>
+  <div class="prog">${ACTORS.map((x, j) => `<button data-step="${j}" class="${j < k ? 'done' : j === k ? 'cur' : ''}" aria-label="${esc(`Étape ${j + 1} : ${x.name}`)}"${j === k ? ' aria-current="step"' : ''}></button>`).join('')}</div>
+  <div class="ctl">
+    <button data-demo="prev" aria-label="Étape précédente" ${k ? '' : 'disabled'}><i data-lucide="skip-back"></i></button>
+    <button class="pp" data-demo="toggle"><i data-lucide="${demo.play && !atEnd ? 'pause' : atEnd ? 'rotate-ccw' : 'play'}"></i>${demo.play && !atEnd ? 'Pause' : atEnd ? 'Rejouer' : 'Lecture'}</button>
+    <button data-demo="next" aria-label="Étape suivante" ${k < 6 ? '' : 'disabled'}><i data-lucide="skip-forward"></i></button>
+  </div>
+  <div class="hd"><span class="num">${k + 1}</span><div><h3>${esc(a.name)}</h3><p class="sub">${esc(FORMS[k].name)} → ${esc(FORMS[k + 1].name)}</p></div></div>
+  <p class="lead">${v(a.demo.expl)}</p>
+  <dl class="kv"><dt>Température</dt><dd>${v(a.temp)}</dd><dt>Équipement</dt><dd>${v(a.equip)}</dd></dl>
+  <h4>Information créée</h4><ul class="cl g">${a.demo.docs.map(d => `<li>${esc(d)}</li>`).join('')}</ul>
+  <h4>Argent qui remonte</h4>${ul(money, 'o')}
+  <h4>Ce que change la solution ici</h4><p class="chg">${v(a.demo.change)}</p>
+  ${codesHTML(a.S, a.R)}`;
+}
+function demoFocus() { setOn(new Set(['a' + demo.step])); }
+function jump(k) {
+  k = clamp(k, 0, 6);
+  Object.assign(demo, { step: k, phase: 'stop', t: 0, fx: {} });
+  clearChips(); tokAt(XS[k]); setForm(k, false); renderPanel(); demoFocus();
+  flyTo(camFor(V3(XS[k], 1, 0), 30));
+}
+function startDemo() {
+  sel = null; if (code) selectCode(code);
+  demo.on = true; demo.play = true;
+  tokObj.visible = true;
+  stage.classList.add('focus');
+  detail.classList.add('open');
+  const b = $('demoBtn'); b.textContent = '■ Quitter la démo'; b.dataset.demo = 'exit';
+  jump(0); din.focus({ preventScroll: true });
+}
+function stopDemo(goHome = true) {
+  demo.on = false; demo.play = false; tokObj.visible = false; clearChips();
+  const b = $('demoBtn'); b.textContent = '▶ Démo : suivre le produit'; b.dataset.demo = 'start';
+  if (goHome) home();
+}
+function togglePlay() {
+  if (demo.step === 6 && demo.phase === 'stop' && demo.t >= STOP) { demo.play = true; jump(0); return; }
+  demo.play = !demo.play; renderPanel();
+}
+function demoTick(dt, now) {
+  if (!demo.on) return;
+  if (demo.play) demo.t += dt;
+  const k = demo.step;
+  if (demo.phase === 'stop') {
+    if (demo.t >= .7 && !demo.fx.swap) { demo.fx.swap = 1; setForm(k + 1, true); }
+    if (demo.t >= .9 && !demo.fx.docs) {
+      demo.fx.docs = 1;
+      ACTORS[k].demo.docs.forEach((d, j) => {
+        const c = chip(d, 'g', V3(XS[k], LY[k] + 3.4 + (RM.matches ? j * 1.1 : 0), k === 0 ? -5 : ZA));
+        c.el.style.animationDelay = (j * .45) + 's';
+        chips.push({ ...c, end: now + 2.7 + j * .45 });
+      });
+    }
+    if (demo.t >= 1.3 && !demo.fx.pay && k > 0) {
+      demo.fx.pay = 1;
+      LINKS[k - 1].pay.forEach((p, j) => {
+        const c = chip(p, 'o', V3(XS[k], .5, ZF)); c.el.style.opacity = 0;
+        chips.push({ ...c, move: { x0: XS[k] - 1, x1: XS[k - 1] + 1, t0: now + j * .55, dur: 2.2 }, end: now + j * .55 + (RM.matches ? 3.5 : 2.3) });
+      });
+    }
+    if (demo.t >= STOP) {
+      if (k < 6) { Object.assign(demo, { phase: 'travel', t: 0, x0: XS[k], x1: XS[k + 1] }); }
+      else if (demo.play) { demo.play = false; demo.t = STOP; renderPanel(); }
+    }
+  } else {
+    const u = Math.min(1, demo.t / TRAVEL), e = u < .5 ? 2 * u * u : 1 - (-2 * u + 2) ** 2 / 2;
+    tokAt(demo.x0 + (demo.x1 - demo.x0) * e);
+    if (u >= 1) { Object.assign(demo, { step: k + 1, phase: 'stop', t: 0, fx: {} }); setForm(k + 1, false); renderPanel(); demoFocus(); }
+  }
+  if (!fly) {
+    const c = camFor(V3(tokObj.position.x, 1, 0), 30);
+    const d = c.tgt.sub(controls.target), f = RM.matches ? 1 : 1 - Math.exp(-dt * 3);
+    controls.target.addScaledVector(d, f); camera.position.addScaledVector(d, f);
+  }
+}
+function chipTick(now) {
+  for (let i = chips.length - 1; i >= 0; i--) {
+    const c = chips[i];
+    if (now > c.end) { scene.remove(c.o); chips.splice(i, 1); continue; }
+    if (c.move) {
+      const m = c.move, u = (now - m.t0) / m.dur;
+      if (RM.matches) { c.o.position.x = (m.x0 + m.x1) / 2; c.el.style.opacity = u >= 0 ? 1 : 0; continue; }
+      if (u < 0) { c.el.style.opacity = 0; continue; }
+      const uu = Math.min(1, u);
+      c.o.position.x = m.x0 + (m.x1 - m.x0) * uu;
+      c.el.style.opacity = Math.min(1, uu * 6, (1 - uu) * 6);
+    }
+  }
+}
+
+/* ================= ÉVÉNEMENTS ================= */
+document.addEventListener('click', e => {
+  const t = e.target.closest('button');
+  if (!t) return;
+  if (t.dataset.go && t.closest('#side') && innerWidth <= 900) stage.scrollIntoView({ behavior: RM.matches ? 'auto' : 'smooth', block: 'start' });
+  if (t.dataset.go) { const [type, n] = t.dataset.go.split(':'); open(type, +n); }
+  else if (t.hasAttribute('data-home')) home();
+  else if (t.dataset.tab) { tab = t.dataset.tab; renderPanel(); }
+  else if (t.dataset.code) selectCode(t.dataset.code);
+  else if (t.dataset.step) { jump(+t.dataset.step); }
+  else if (t.dataset.demo) {
+    const d = t.dataset.demo;
+    if (d === 'start') startDemo(); else if (d === 'exit') stopDemo();
+    else if (d === 'toggle') togglePlay(); else if (d === 'prev') jump(demo.step - 1); else if (d === 'next') jump(demo.step + 1);
+  }
+  else if (t.dataset.f) {
+    const on = t.getAttribute('aria-pressed') !== 'true'; t.setAttribute('aria-pressed', String(on));
+    const f = t.dataset.f;
+    if (f === 'phys') gP.visible = on; else if (f === 'info') gI.visible = on; else if (f === 'fin') gF.visible = on;
+    else stage.classList.toggle('no' + f, !on);
+  }
+});
+addEventListener('keydown', e => {
+  if (e.altKey || e.ctrlKey || e.metaKey) return;
+  if (e.key === 'Escape') { if (demo.on) stopDemo(); else if (sel) home(); }
+  else if (e.key === ' ' && demo.on) {
+    if (e.target.closest?.('button')) return;
+    e.preventDefault(); togglePlay();
+  }
+  else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+    const d = e.key === 'ArrowRight' ? 1 : -1;
+    e.preventDefault();
+    if (demo.on) jump(demo.step + d);
+    else if (sel?.type === 'actor') open('actor', clamp(sel.i + d, 0, 6));
+    else if (sel?.type === 'link') open('link', clamp(sel.i + d, 0, 5));
+    else open('actor', d > 0 ? 0 : 6);
+  }
+});
+
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+const canvas = renderer.domElement;
+function pick(e) {
+  const r = canvas.getBoundingClientRect();
+  ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+  ray.setFromCamera(ndc, camera);
+  return ray.intersectObjects(pickables, false)[0]?.object.userData || null;
+}
+let down = null;
+canvas.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY }; });
+canvas.addEventListener('pointermove', e => {
+  if (e.pointerType === 'touch') return;
+  const h = pick(e);
+  hover = h && h.a != null ? h.a : -1;
+  canvas.style.cursor = h ? 'pointer' : 'grab';
+});
+canvas.addEventListener('pointerleave', () => { hover = -1; });
+canvas.addEventListener('pointerup', e => {
+  if (!down) return;
+  const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y); down = null;
+  if (moved > 5) return;
+  const h = pick(e);
+  if (h?.a != null) open('actor', h.a); else if (h?.f != null) open('fw', h.f);
+});
+
+/* ================= BOUCLE ================= */
+const BLUE = new THREE.Color(0x2f6fc4);
+const tint = ACTORS.map(() => 0);
+function resize() {
+  const w = stage.clientWidth, h = stage.clientHeight;
+  if (!w || !h) return;
+  renderer.setSize(w, h, false); lr.setSize(w, h);
+  stage.style.setProperty('--barH', ($('bar').offsetHeight + 18) + 'px');
+  camera.aspect = w / h; camera.updateProjectionMatrix();
+  if (homeLock && !sel && !demo.on && !fly) { const c = homeCam(); controls.target.copy(c.tgt); camera.position.copy(c.pos); controls.update(); }
+}
+const ro = new ResizeObserver(resize); ro.observe(stage);
+resize();
+
+const clock = new THREE.Clock();
+let first = true;
+renderer.setAnimationLoop(() => {
+  const dt = Math.min(clock.getDelta(), .05), now = performance.now() / 1000;
+  if (fly) {
+    fly.t += dt; const u = Math.min(1, fly.t / fly.dur), e = 1 - (1 - u) ** 3;
+    controls.target.lerpVectors(fly.t0, fly.t1, e); camera.position.lerpVectors(fly.p0, fly.p1, e);
+    if (u >= 1) { fly = null; controls.enabled = true; }
+  }
+  demoTick(dt, now); chipTick(now);
+  tags.forEach((t, i) => t.classList.toggle('hov', hover === i));
+  for (let i = 0; i < 7; i++) {
+    const target = hover === i ? 1 : hl.has(i) ? .55 : 0;
+    if (tint[i] !== target) {
+      const nt = tint[i] + (target - tint[i]) * Math.min(1, dt * (RM.matches ? 60 : 10));
+      tint[i] = Math.abs(nt - target) < .002 ? target : nt;
+      actorMeshes[i].forEach(m => m.material.color.copy(m.userData.base).lerp(BLUE, tint[i] * .85));
+    }
+  }
+  if (!RM.matches) { const b = actorGroups[0]; b.position.y = Math.sin(now * 1.3) * .08; b.rotation.z = Math.sin(now * 1.05) * .02; }
+  controls.update();
+  renderer.render(scene, camera); lr.render(scene, camera);
+  if (first) { first = false; $('load').remove(); icons(); }
+});
+}
+</script>
+</body>
+</html>
