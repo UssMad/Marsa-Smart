@@ -1,0 +1,7 @@
+# Fichiers binaires : ne jamais convertir les fins de ligne
+*.mp4 binary
+*.pptx binary
+*.pdf binary
+*.png binary
+*.webp binary
+*.woff2 binary
