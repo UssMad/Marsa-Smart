@@ -3,6 +3,8 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useLocation } from 'react-router-dom'
 import { STATES } from '../content/fr'
 import type { ThermalState } from '../lib/types'
+import { Pic, WaveEdge } from '../motion/media'
+import { glide } from '../motion/Smooth'
 
 const LOOK: Record<ThermalState, { icon: typeof Wifi; light: string; sea: string }> = {
   ok: { icon: CheckCircle2, light: 'text-ok', sea: 'text-[#8df0b0]' },
@@ -14,29 +16,19 @@ const LOOK: Record<ThermalState, { icon: typeof Wifi; light: string; sea: string
 
 export function StateTag({ state, sea = false }: { state: ThermalState; sea?: boolean }) {
   const { icon: Icon, light, sea: onSea } = LOOK[state]
-  return <span className={`inline-flex items-center gap-1.5 font-bold ${sea ? onSea : light}`}><Icon size={18} aria-hidden />{STATES[state]}</span>
+  return <span key={state} className={`swap inline-flex items-center gap-1.5 font-bold ${sea ? onSea : light}`}><Icon size={18} aria-hidden />{STATES[state]}</span>
 }
 
 export function OnlineTag({ online }: { online: boolean }) {
   const Icon = online ? Wifi : WifiOff
-  return <span className="inline-flex items-center gap-1.5 font-semibold"><Icon size={17} aria-hidden />{online ? 'En ligne' : 'Hors ligne'}</span>
-}
-
-/** Le chevron du flyer : la pointe du M du logo, qui coupe l'image et montre la suite. */
-export function Chevron({ fill, className = '' }: { fill: string; className?: string }) {
-  return (
-    <svg viewBox="0 0 1200 180" preserveAspectRatio="none" aria-hidden className={`block w-full ${className}`}>
-      <polygon points="0,12 400,136 1200,0 1200,181 0,181" className="fill-cyan" />
-      <polygon points="0,52 400,172 1200,34 1200,181 0,181" className={fill} />
-    </svg>
-  )
+  return <span className={`inline-flex items-center gap-1.5 font-semibold ${online ? '' : 'opacity-80'}`}><Icon size={17} aria-hidden />{online ? 'En ligne' : 'Hors ligne'}</span>
 }
 
 export function Section({ id, title, intro, children, className = '' }: { id?: string; title: string; intro?: ReactNode; children: ReactNode; className?: string }) {
   return (
     <section id={id} className={`py-14 md:py-20 ${className}`}>
       <div className="wrap">
-        <h2>{title}</h2>
+        <h2 className="arrive">{title}</h2>
         {intro && <p className="mt-4 max-w-[65ch] text-lg text-soft">{intro}</p>}
         <div className="mt-9">{children}</div>
       </div>
@@ -44,14 +36,16 @@ export function Section({ id, title, intro, children, className = '' }: { id?: s
   )
 }
 
-export function PageHead({ title, children }: { title: string; children?: ReactNode }) {
+export function PageHead({ title, children, image, cutout, compact = false }: { title: string; children?: ReactNode; image?: string; cutout?: string; compact?: boolean }) {
   return (
-    <header className="bg-navy text-white">
-      <div className="wrap pt-12 pb-6 md:pt-16">
-        <h1 className="max-w-[18ch] text-[clamp(2.7rem,1.8rem+4vw,5rem)]">{title}</h1>
-        {children && <div className="mt-4 max-w-[62ch] text-lg text-white/85">{children}</div>}
+    <header className="page-head relative overflow-hidden bg-navy text-white">
+      {image && <div className="head-photo absolute inset-y-0 right-0 w-full md:w-[68%]"><Pic path={image} alt="" w={1500} h={844} sizes="(min-width: 768px) 68vw, 100vw" eager className="size-full object-cover" /></div>}
+      <div className={`wrap relative ${compact ? 'pt-8 pb-3 md:pt-10' : 'pt-12 pb-8 md:pt-[clamp(4rem,9vh,8rem)] md:pb-12'}`}>
+        <h1 className="max-w-[18ch] text-[clamp(2.7rem,1.8rem+4vw,5.6rem)]">{title}</h1>
+        {children && <div className="mt-4 max-w-[62ch] text-lg text-white/90">{children}</div>}
+        {cutout && <Pic path={cutout} alt="" w={1536} h={1024} sizes="40vw" eager className="absolute right-0 bottom-0 hidden w-[44%] max-w-[44rem] lg:block" />}
       </div>
-      <Chevron fill="fill-ground" className="h-12 md:h-20" />
+      <WaveEdge fill="fill-ground" />
     </header>
   )
 }
@@ -92,8 +86,8 @@ export function useTitle(title: string) {
 export function ScrollManager() {
   const { pathname, hash } = useLocation()
   useEffect(() => {
-    if (!hash) { window.scrollTo({ top: 0, behavior: 'instant' }); return }
-    const id = setTimeout(() => document.getElementById(decodeURIComponent(hash.slice(1)))?.scrollIntoView(), 60)
+    if (!hash) { glide(0, true); return }
+    const id = setTimeout(() => { const el = document.getElementById(decodeURIComponent(hash.slice(1))); if (el) glide(el) }, 60)
     return () => clearTimeout(id)
   }, [pathname, hash])
   return null

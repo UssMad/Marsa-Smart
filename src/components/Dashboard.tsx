@@ -5,16 +5,19 @@ import { ALERTS, COOLING, DISCLAIMER, EVENTS } from '../content/fr'
 import { CRATES, refresh, useData } from '../data/store'
 import { useCrates } from '../data/useCrate'
 import { advise } from '../lib/advice'
-import { clock, clockS, duration, full, temp } from '../lib/format'
-import type { CrateId, Probe } from '../lib/types'
+import { bare, clock, clockS, duration, full, temp } from '../lib/format'
+import type { CrateId, Probe, ThermalState } from '../lib/types'
 import { Analyses } from './Analyses'
 import { CompareChart } from './CompareChart'
 import { DemoControls } from './DemoControls'
 import { KpiTable } from './KpiTable'
+import { gapText, Spark } from './Versus'
+import { Swap } from '../motion/bits'
 import { FullscreenButton, StateTag, useFullscreen } from './ui'
 
 const PERIODS = { '15': '15 dernières minutes', '60': 'Dernière heure', '360': '6 dernières heures', '720': '12 dernières heures', '1440': '24 dernières heures', all: 'Session complète', custom: 'Période personnalisée' } as const
 type Period = keyof typeof PERIODS
+export const TONE: Record<ThermalState, string> = { ok: 'bg-ok', watch: 'bg-watch', critical: 'bg-crit', low: 'bg-crit', stale: 'bg-soft' }
 const toLocal = (t: number) => { const d = new Date(t); return new Date(t - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16) }
 
 const Label = ({ text, children }: { text: string; children: ReactNode }) => <label className="block"><span className="mb-1 block text-sm font-semibold">{text}</span>{children}</label>
@@ -58,9 +61,22 @@ export function Dashboard() {
         </div>
       </div>
 
+      <div className={`grid gap-5 ${crates.length === 2 ? 'lg:grid-cols-[1fr_1fr_0.7fr]' : 'lg:grid-cols-[1fr_0.7fr]'}`}>
+        {crates.map((c) => { const k = v.kpis[c]; return (
+          <article key={c} className="paper-edge overflow-hidden rounded-[6px] bg-panel">
+            <div aria-hidden className={`h-1.5 transition-colors duration-500 ${TONE[k.state]}`} />
+            <div className="p-5 pb-4">
+              <div className="flex flex-wrap items-baseline justify-between gap-x-4"><h3 className="text-lg">Caisse {c}<span className="ml-2 text-base font-normal text-soft">{COOLING[CRATES[c].cooling]}</span></h3><StateTag state={k.state} /></div>
+              <div className="mt-3 flex items-end gap-6"><p className={`num shrink-0 text-[clamp(3.4rem,2.6rem+2vw,5rem)] ${k.state === 'stale' ? 'text-soft' : ''}`}><Swap value={k.current}>{bare(k.current)}</Swap><span className="text-[0.4em]"> °C</span></p><div className="min-w-0 flex-1"><Spark readings={v.split[c]} from={range.from} to={range.to} settings={d.settings} crate={c} /></div></div>
+              <p className="mt-2 text-sm text-soft">{v.ended ? 'Session terminée' : k.lastT === null ? 'Aucune mesure reçue' : `${k.online ? 'Mesure de' : 'Hors ligne. Dernière valeur reçue à'} ${clockS(k.lastT)}`}</p>
+            </div>
+          </article>) })}
+        <div className="flex flex-col justify-center rounded-[6px] bg-navy p-5 text-white"><h3 className="text-lg">Écart A moins B</h3><p className="num mt-3 text-[clamp(3.4rem,2.6rem+2vw,5rem)]"><Swap value={v.gap}>{bare(v.gap, true)}</Swap><span className="text-[0.4em]"> °C</span></p><p className="mt-2 text-sm text-white/90">{gapText(v.gap)}</p></div>
+      </div>
+
       <DemoControls />
 
-      <div className="grid gap-4 border-y border-line py-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+      <div className="grid grid-cols-2 gap-x-3 gap-y-4 rounded-[6px] bg-tint p-4 md:p-5 lg:grid-cols-3 xl:grid-cols-6" role="group" aria-label="Filtres">
         <Label text="Session"><select className="field" value={session.id} onChange={(e) => setSession(e.target.value)}>{d.sessions.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></Label>
         <Label text="Période"><select className="field" value={period} onChange={(e) => { const p = e.target.value as Period; if (p === 'custom') setCustom(range); setPeriod(p) }}>{Object.entries(PERIODS).map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></Label>
         <Label text="Caisse"><select className="field" value={crate} onChange={(e) => pick(e.target.value)}><option value="all">Les deux</option><option value="A">Caisse A</option><option value="B">Caisse B</option></select></Label>

@@ -11,7 +11,8 @@ const ICONS: Record<string, typeof Info> = {
   out: Timer, excursions: Activity, alerts: Siren, state: ShieldCheck, online: Wifi, crateGap: Link2, rate: TrendingUp, autonomy: Hourglass, first: Timer,
   gain: Percent, availability: Gauge, interruptions: Unplug, completeness: ListChecks, age: Clock,
 }
-const CORE = ['current', 'fish', 'min', 'max', 'mean', 'probeGap', 'compliance', 'monitored', 'out', 'excursions', 'alerts', 'state', 'online']
+const CORE = ['current', 'fish', 'min', 'max', 'mean', 'probeGap', 'compliance', 'out', 'excursions', 'alerts', 'state', 'monitored', 'online']
+const GROUPS: Record<string, string> = { current: 'Température', compliance: 'Conformité', monitored: 'Surveillance' }
 const MORE = ['crateGap', 'rate', 'autonomy', 'first', 'gain', 'availability', 'interruptions', 'completeness', 'age']
 
 interface Props { kpis: Record<CrateId, CrateKpis>; crates: CrateId[]; gap: number | null; alerts: Alert[]; lots: Partial<Record<CrateId, Lot>>; settings: Settings; ended: boolean; period: string; from: number; to: number }
@@ -59,12 +60,12 @@ export function KpiTable(p: Props) {
         {p.crates.map((c) => <th key={c} scope="col" className="w-[27%] py-2 pl-2 font-bold sm:w-[24%]">Caisse {c}</th>)}
       </tr></thead>
       <tbody>
-        {keys.map((key) => {
+        {keys.flatMap((key) => {
           const { name, def } = KPI_TEXT[key]
           const Icon = ICONS[key]
           const single = key === 'crateGap' || key === 'gain'
-          return (
-            <tr key={key} className="border-b border-line align-top">
+          const row = (
+            <tr key={key} className="border-b border-line align-top transition-colors hover:bg-tint">
               <th scope="row" className="py-3 pr-3 font-medium">
                 <button className="flex w-full items-start gap-2.5 text-left" aria-expanded={open === key} aria-controls={`def-${key}`} onClick={() => setOpen(open === key ? null : key)}>
                   <Icon size={18} className="mt-1 hidden shrink-0 text-link sm:block" aria-hidden />
@@ -78,6 +79,7 @@ export function KpiTable(p: Props) {
                 : p.crates.map((c) => <td key={c} className="py-3 pl-2 text-[0.95rem] leading-snug font-bold tabular-nums sm:text-lg">{cell(key, c)}</td>)}
             </tr>
           )
+          return GROUPS[key] ? [<tr key={`g-${key}`}><th colSpan={p.crates.length + 1} scope="colgroup" className="pt-5 pb-1 font-display text-2xl text-link">{GROUPS[key]}</th></tr>, row] : [row]
         })}
       </tbody>
     </table>

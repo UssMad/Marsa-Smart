@@ -1,13 +1,27 @@
+/* Lecture : la page occupe la hauteur disponible, puis le zoom l'agrandit. */
+.reader { --room: calc(100svh - var(--topbar) - 9rem); --paper: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .5 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)' opacity='.13'/%3E%3C/svg%3E"); }
+.reader[data-full='true'] { --room: calc(100svh - 7rem); overflow: auto; background: var(--ground); padding: 1.25rem; }
+.reader-pan { overflow: auto; max-height: calc(100svh - var(--topbar) - 5rem); overscroll-behavior: contain; border: 1px solid var(--line); }
+.reader[data-full='true'] .reader-pan { max-height: calc(100svh - 6rem); }
+.book-frame { width: calc(min(100%, 27rem) * var(--zoom)); }
+@media (min-width: 768px) { .book-frame { width: calc(min(100%, 84rem, max(38rem, var(--room) * 1.409)) * var(--zoom)); } }
+
 /* Catalogue : chaque feuille tourne autour de la reliure, au centre. */
 .book { position: relative; aspect-ratio: 2000 / 1419; transition: transform 0.9s cubic-bezier(0.45, 0.05, 0.2, 1); touch-action: pan-y; }
 .book-leaf { position: absolute; inset: 0 0 0 50%; transform-origin: left center; transform-style: preserve-3d; transform: perspective(2600px) rotateY(0deg); transition: transform 0.9s cubic-bezier(0.45, 0.05, 0.2, 1), z-index 0s 0.4s; }
 .book-leaf[data-turned='true'] { transform: perspective(2600px) rotateY(-180deg); }
 .book-leaf img { position: absolute; inset: 0; width: 100%; height: 100%; backface-visibility: hidden; box-shadow: 0 3px 10px rgb(5 32 47 / 0.12); user-select: none; }
 .book-leaf .book-back { transform: rotateY(180deg); }
+/* Grain du papier et creux de la reliure, sur les deux faces. */
+.book-leaf::before, .book-leaf::after { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; backface-visibility: hidden; background: linear-gradient(90deg, rgb(6 29 48 / 0.3), rgb(6 29 48 / 0.06) 5%, transparent 13%, rgb(255 255 255 / 0.1) 18%, transparent 30%), var(--paper); }
+.book-leaf::after { transform: rotateY(180deg); background: linear-gradient(270deg, rgb(6 29 48 / 0.3), rgb(6 29 48 / 0.06) 5%, transparent 13%), var(--paper); }
+/* Ombre de contact : elle suit la largeur réellement posée. */
+.book::before { content: ''; position: absolute; inset: auto 1% -4.5% 1%; height: 9%; background: radial-gradient(50% 50% at 50% 50%, rgb(6 29 48 / 0.42), transparent); transition: left 0.9s cubic-bezier(0.45, 0.05, 0.2, 1), right 0.9s cubic-bezier(0.45, 0.05, 0.2, 1); }
+.book[data-side='right']::before { left: 50%; } .book[data-side='left']::before { right: 50%; }
 @media (min-width: 768px) { .book-leaf { cursor: pointer; } }
 
 /* Dépliant : le volet de gauche porte la couverture, celui de droite se replie dessous. */
-.fold-stage { --w: min(18.5rem, 57vw); --s: 1; position: relative; height: calc(var(--w) * 2.121); perspective: 2200px; cursor: pointer; touch-action: pan-y; }
+.fold-stage { --w: calc(min(25rem, 28vw, max(17rem, var(--room) / 2.121)) * var(--zoom)); --n: 1; min-width: calc(var(--w) * var(--s) * var(--n)); --s: 1; position: relative; height: calc(var(--w) * 2.121); perspective: 2200px; cursor: pointer; touch-action: pan-y; }
 .fold-sheet { position: absolute; top: 0; left: calc(50% - var(--w) / 2); width: var(--w); height: 100%; transform-style: preserve-3d; transition: transform 1s cubic-bezier(0.45, 0.05, 0.2, 1); transform: scale(var(--s)); }
 .fold-sheet > div { position: absolute; top: 0; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform 0.9s cubic-bezier(0.45, 0.05, 0.2, 1); }
 .fold-sheet img { position: absolute; inset: 0; width: 100%; height: 100%; backface-visibility: hidden; user-select: none; }
@@ -21,6 +35,9 @@
 /* On rabat d'abord la droite, puis la couverture par-dessus. */
 .fold-stage[data-step='3'] .fold-left { transition-delay: 0.45s; }
 .fold-stage[data-step='2'] .fold-right { transition-delay: 0.2s; }
-@media (max-width: 960px) { .fold-stage[data-step='1'] { --s: 0.8; } .fold-stage[data-step='2'] { --s: 0.53; } }
-@media (min-width: 700px) and (max-width: 960px) { .fold-stage { --w: 13.5rem; } .fold-stage:is([data-step='1'], [data-step='2']) { --s: 1; } }
+.fold-stage[data-step='1'] { --n: 2; } .fold-stage[data-step='2'] { --n: 3; }
+.fold-sheet > div::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, rgb(6 29 48 / 0.14), transparent 5% 95%, rgb(6 29 48 / 0.14)); }
+.fold-stage::after { content: ''; position: absolute; left: 50%; bottom: -3%; width: calc(var(--w) * var(--s) * var(--n)); height: 6%; translate: -50% 0; background: radial-gradient(50% 50% at 50% 50%, rgb(6 29 48 / 0.4), transparent); transition: width 0.9s cubic-bezier(0.45, 0.05, 0.2, 1); }
+@media (max-width: 960px) { .fold-stage { --w: calc(57vw * var(--zoom)); } .fold-stage[data-step='1'] { --s: 0.8; } .fold-stage[data-step='2'] { --s: 0.53; } }
+@media (min-width: 700px) and (max-width: 960px) { .fold-stage { --w: calc(13.5rem * var(--zoom)); } .fold-stage:is([data-step='1'], [data-step='2']) { --s: 1; } }
 @media (prefers-reduced-motion: reduce) { .book, .book-leaf, .fold-sheet, .fold-sheet > div { transition: none !important; } }

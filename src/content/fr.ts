@@ -63,6 +63,7 @@ export const RETURN_LOOP = [
   { name: 'Nettoyage', text: 'Elles sont lavées avant tout nouvel usage.' },
   { name: 'Recongélation', text: 'Un congélateur collectif les remet en froid.' },
   { name: 'Redistribution', text: 'Le pêcheur repart avec des plaques prêtes.' },
+  { name: 'Gestion de la consigne', text: 'Chaque plaque prêtée est notée, avec la somme avancée.' },
   { name: 'Restitution de la consigne', text: 'La somme avancée est rendue au retour des plaques.' },
 ]
 

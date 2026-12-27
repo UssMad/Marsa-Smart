@@ -1,11 +1,12 @@
 @import 'tailwindcss';
+@import './motion/motion.css';
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
   --font-sans: 'Plus Jakarta Sans Variable', sans-serif;
   --font-display: 'Barlow Condensed', 'Plus Jakarta Sans Variable', sans-serif;
   --color-navy: #082f49;
-  --color-abyss: #05202f;
+  --color-abyss: #061d30;
   --color-ocean: #0369a1;
   --color-cyan: #00b4d8;
   --color-turq: #72cbd1;
@@ -21,6 +22,7 @@
   --color-crit: var(--crit);
 }
 :root {
+  --topbar: 6.25rem;
   --ground: #f4fafc; --panel: #ffffff; --tint: #e0f2f6; --ink: #082f49; --soft: #3f6076; --line: #cbdce5;
   --link: #0369a1; --ok: #15803d; --watch: #a84f06; --crit: #c01f1f;
   color-scheme: light;
@@ -31,7 +33,7 @@
   color-scheme: dark;
 }
 @layer base {
-  html { scroll-behavior: smooth; scroll-padding-top: 6.5rem; scrollbar-color: var(--color-ocean) var(--ground); }
+  html { scroll-behavior: smooth; scroll-padding-top: calc(var(--topbar) + 1rem); &:has(.toc) { scroll-padding-top: calc(var(--topbar) + 2.9rem); } scrollbar-color: var(--color-ocean) var(--ground); }
   body { background: var(--ground); color: var(--ink); font-family: var(--font-sans); line-height: 1.6; -webkit-font-smoothing: antialiased; }
   h1, h2, h3 { text-wrap: balance; }
   h1, h2 { font-family: var(--font-display); font-weight: 700; line-height: 1.02; letter-spacing: -0.005em; }
@@ -44,7 +46,7 @@
   ::selection { background: var(--color-cyan); color: var(--color-navy); }
   @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation: none !important; transition: none !important; } html { scroll-behavior: auto; } }
 }
-@utility wrap { width: min(100% - 2.5rem, 78rem); margin-inline: auto; }
+@utility wrap { width: min(100% - 2 * clamp(1.25rem, 4vw, 5rem), 100rem); margin-inline: auto; }
 @utility num { font-family: var(--font-display); font-weight: 600; font-variant-numeric: tabular-nums; line-height: 0.9; }
 @utility btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 0.6rem; min-height: 2.85rem; padding: 0.55rem 1.15rem;
@@ -54,6 +56,17 @@
 @utility btn-line { border-color: var(--line); color: var(--ink); background: var(--panel); &:hover { border-color: var(--color-ocean); } &:disabled { opacity: 0.5; } }
 @utility btn-sea { border-color: rgb(255 255 255 / 0.45); color: #fff; &:hover { background: rgb(255 255 255 / 0.12); border-color: #fff; } }
 @utility field { min-height: 2.85rem; width: 100%; padding: 0.4rem 0.7rem; border: 1.5px solid var(--line); border-radius: 5px; background: var(--panel); color: var(--ink); font-weight: 600; font-size: 0.95rem; }
-/* La courbe se dessine une fois à l'arrivée : c'est le seul mouvement non demandé de la page. */
-@keyframes cut { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
-.cut-in { animation: cut 0.9s cubic-bezier(0.16, 1, 0.3, 1) both; }
+/* Grands écrans et téléviseur : tout grandit ensemble. */
+@media (min-width: 2200px) { html { font-size: 125%; } }
+@media (min-width: 3200px) { html { font-size: 175%; } }
+html.lenis { scroll-behavior: auto; }
+.hero-shade { background: linear-gradient(180deg, #061d30d9, #061d3099 42%, transparent 62%, #061d3080); }
+@media (min-width: 1024px), (orientation: landscape) { .hero-shade { background: linear-gradient(90deg, #061d30eb, #061d30a6 36%, transparent 64%), linear-gradient(0deg, #061d30a6, transparent 34%); } }
+.head-photo { mask-image: linear-gradient(90deg, transparent, #000 60%); opacity: 0.75; }
+@media (max-width: 767px) { .head-photo { mask-image: linear-gradient(0deg, transparent, #000); opacity: 0.28; } }
+.paper-edge { box-shadow: 0 1px 2px rgb(6 29 48 / 0.06), 0 14px 34px -18px rgb(6 29 48 / 0.28); }
+.dark .paper-edge { box-shadow: 0 14px 34px -14px rgb(0 0 0 / 0.55); }
+.stage-sea { background: radial-gradient(48% 52% at 62% 46%, #0f6a92b3, transparent 72%); }
+.stage-canvas { mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent); }
+.journey-token .halo { fill: var(--color-cyan); opacity: 0.22; transition: fill 0.3s; }
+.journey-token.is-warm .halo { fill: var(--watch); opacity: 0.4; }

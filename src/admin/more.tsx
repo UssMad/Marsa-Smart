@@ -36,7 +36,7 @@ export function Overview() {
       <section><h2 className="text-2xl">Session en cours</h2>
         {!settings && !error ? <Loading /> : view ? <>
           <p className="mt-1 text-soft">{view.session.name}, commencée le {full(view.session.start)}</p>
-          <div className="mt-4 grid border border-line bg-panel md:grid-cols-2 md:divide-x md:divide-line">{(['A', 'B'] as const).map((c) => { const k = view.kpis[c]; return (
+          <div className="paper-edge mt-4 grid rounded-[6px] bg-panel md:grid-cols-2 md:divide-x md:divide-line">{(['A', 'B'] as const).map((c) => { const k = view.kpis[c]; return (
             <div key={c} className="p-5"><div className="flex items-baseline justify-between"><h3 className="text-lg">Caisse {c}</h3><StateTag state={k.state} /></div><p className="num mt-3 text-6xl">{temp(k.current)}</p>
               <dl className="mt-4 grid grid-cols-2 gap-3 [&_dd]:font-bold [&_dt]:text-sm [&_dt]:text-soft"><div><dt>Conformité</dt><dd>{pct(k.compliance)}</dd></div><div><dt>Données reçues</dt><dd>{pct(k.availability)}</dd></div><div><dt>Dernière mesure</dt><dd>{k.ageS === null ? 'Aucune' : `il y a ${duration(k.ageS * 1000)}`}</dd></div><div><dt>Connexion</dt><dd>{k.online ? 'En ligne' : 'Hors ligne'}</dd></div></dl></div>) })}</div>
         </> : <p className="mt-3 text-soft">Aucune session en cours, ou channel ThingSpeak non renseigné.</p>}

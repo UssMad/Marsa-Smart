@@ -1,17 +1,19 @@
-import { ArrowDown, ArrowRight } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { img } from '../assets'
 import { Maquette } from '../components/Maquette'
 import { Dashboard } from '../components/Dashboard'
+import { ReturnLoop } from '../components/ReturnLoop'
+import { Versus } from '../components/Versus'
 import { PageHead, Section, useTitle } from '../components/ui'
-import { CHAIN, COOLING, PARTS, RETURN_LOOP } from '../content/fr'
+import { CHAIN, COOLING, PARTS } from '../content/fr'
 import { CRATES, useData } from '../data/store'
 import { useCrates } from '../data/useCrate'
 import { NA, duration, pct, temp } from '../lib/format'
 import type { CrateId } from '../lib/types'
+import { DataFlow } from '../home/DataFlow'
+import { Pic } from '../motion/media'
 
-const TOC = [['problematique', 'Problématique'], ['fonctionnement', 'Fonctionnement'], ['prototype', 'Prototype'], ['flux', 'Flux logistiques'], ['comparaison', 'Comparaison'], ['dashboard', 'Dashboard'], ['tracabilite', 'Traçabilité'], ['recommandations', 'Recommandations']] as const
+const TOC = [['problematique', 'Problématique'], ['fonctionnement', 'Fonctionnement'], ['prototype', 'Prototype'], ['flux', 'Flux logistiques'], ['retour', 'Retour des plaques'], ['comparaison', 'Comparaison'], ['dashboard', 'Dashboard'], ['tracabilite', 'Traçabilité'], ['recommandations', 'Recommandations']] as const
 
 function RiskChain() {
   const [i, setI] = useState(0)
@@ -33,12 +35,6 @@ function RiskChain() {
     </div>
   )
 }
-
-const NODES = [
-  { name: 'Sondes DS18B20', by: 'fil', text: 'Mesurent la température dans chaque caisse.' }, { name: 'ESP32', by: 'WiFi', text: 'Lit les sondes et prépare l’envoi.' },
-  { name: 'ThingSpeak', by: 'Internet', text: 'Reçoit et horodate chaque relevé.' }, { name: 'MARSA SMART', by: 'navigateur', text: 'Vérifie les mesures et calcule les indicateurs.' },
-  { name: 'Utilisateur', by: '', text: 'Consulte la caisse depuis un QR code.' },
-]
 
 function Comparison() {
   const { kpis, gap, session } = useCrates()
@@ -75,32 +71,35 @@ function Comparison() {
   )
 }
 
+/** Le sommaire suit la lecture et montre la section en cours. */
+function Toc() {
+  const [at, setAt] = useState('')
+  const list = useRef<HTMLUListElement>(null)
+  useEffect(() => {
+    const o = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) setAt(e.target.id) }), { rootMargin: '-30% 0px -65% 0px' })
+    TOC.forEach(([id]) => { const el = document.getElementById(id); if (el) o.observe(el) })
+    return () => o.disconnect()
+  }, [])
+  useEffect(() => { const a = list.current?.querySelector<HTMLElement>('[aria-current]'), box = list.current?.parentElement; if (a && box) box.scrollTo({ left: a.offsetLeft - 40, behavior: 'smooth' }) }, [at])
+  return <div className="toc sticky top-[var(--topbar)] z-30 border-b border-line bg-ground"><nav aria-label="Dans cette page" className="wrap overflow-x-auto [scrollbar-width:none]"><ul ref={list} className="relative flex gap-6 font-semibold whitespace-nowrap">{TOC.map(([id, t]) => <li key={id}><Link to={`#${id}`} aria-current={at === id ? 'location' : undefined} className={`inline-flex min-h-12 items-center border-b-[3px] transition-colors ${at === id ? 'border-cyan text-ink' : 'border-transparent text-soft hover:text-ink'}`}>{t}</Link></li>)}</ul></nav></div>
+}
+
 export default function Solution() {
   useTitle('Notre solution')
   const d = useData()
   const lot = d.lots[0]
   return (
     <>
-      <PageHead title="Voir le froid, du quai à l’étal"><p>Le poisson change de mains plusieurs fois avant d’être vendu. MARSA SMART garde une trace de sa température entre chaque étape.</p></PageHead>
-      <nav aria-label="Dans cette page" className="wrap overflow-x-auto"><ul className="flex gap-6 border-b border-line py-3 font-semibold whitespace-nowrap">{TOC.map(([id, t]) => <li key={id}><Link to={`#${id}`} className="text-link underline-offset-4 hover:underline">{t}</Link></li>)}</ul></nav>
+      <PageHead title="Voir le froid, du quai à l’étal" image="port"><p>Le poisson change de mains plusieurs fois avant d’être vendu. MARSA SMART garde une trace de sa température entre chaque étape.</p></PageHead>
+      <Toc />
 
       <Section id="problematique" title="Le froid se perd entre deux mains" intro="À l’arrivée, une caisse tiède ne dit pas où la chaleur est entrée. Choisissez une étape pour voir le risque."><RiskChain /></Section>
 
-      <Section id="fonctionnement" title="Le chemin d’une mesure" className="bg-tint">
-        <ol className="flex flex-col gap-2 lg:flex-row lg:items-stretch">
-          {NODES.map((n, i) => (
-            <li key={n.name} className="flex flex-1 flex-col gap-2 lg:flex-row lg:items-center">
-              <div className="flex-1 self-stretch bg-panel px-5 py-5"><h3>{n.name}</h3><p className="mt-1 text-[0.95rem] text-soft">{n.text}</p></div>
-              {n.by && <span className="flex items-center gap-2 px-2 text-sm font-semibold text-link lg:flex-col lg:gap-0 lg:px-0">{n.by}<ArrowRight size={20} aria-hidden className="hidden lg:block" /><ArrowDown size={18} aria-hidden className="lg:hidden" /></span>}
-            </li>
-          ))}
-        </ol>
-        <p className="mt-6 max-w-[70ch]">Ce chemin est numérique. Le poisson, les caisses et les plaques suivent le leur, décrit dans les <Link to="#flux" className="font-semibold text-link underline underline-offset-4">flux logistiques</Link>.</p>
-      </Section>
+      <DataFlow id="fonctionnement" title="Le chemin d’une mesure" />
 
       <Section id="prototype" title="Ce qu’il y a dans le prototype">
         <div className="grid gap-10 lg:grid-cols-[1fr_1.7fr] lg:gap-16">
-          <figure className="self-start lg:sticky lg:top-36"><img src={img.quai} alt="Caisse bleue remplie de poisson et de glace, avec un boîtier capteur accroché au bord" width={701} height={380} loading="lazy" className="w-full" /><figcaption className="mt-2 text-sm text-soft">Visuel illustratif du prototype.</figcaption></figure>
+          <figure className="self-start lg:sticky lg:top-40"><Pic path="vue-eclatee" alt="Vue éclatée : sardines, plaques eutectiques, puis caisse bleue avec son boîtier" w={1024} h={1536} small={false} className="crate-shot mx-auto max-h-[70svh] w-auto" /><figcaption className="mt-3 text-center text-sm text-soft">Visuel illustratif du prototype. <Link to="/#caisse" className="font-semibold text-link underline underline-offset-4">Ouvrir la caisse en 3D</Link></figcaption></figure>
           <div className="divide-y divide-line border-y border-line">
             {PARTS.map((p, i) => (
               <details key={p.name} open={i === 0} className="group py-4">
@@ -124,16 +123,13 @@ export default function Solution() {
             </tbody>
           </table>
         </div>
-        <div className="mt-12 grid gap-8 lg:grid-cols-[1fr_1.8fr] lg:gap-14">
-          <div><h3 className="font-display text-3xl">Le retour des plaques</h3><p className="mt-3">Tous les pêcheurs n’ont pas de congélateur. Nous proposons un point collectif au port, avec une consigne. Cette organisation reste à valider : elle n’existe pas encore.</p></div>
-          <ol className="divide-y divide-white/20 border-y border-white/20">{RETURN_LOOP.map((s, i) => <li key={s.name} className="grid grid-cols-[2.5rem_1fr] items-baseline gap-x-3 py-3 sm:grid-cols-[2.5rem_14rem_1fr]"><span className="num text-2xl text-turq">{i + 1}</span><b>{s.name}</b><span className="col-start-2 text-white/90 sm:col-start-3">{s.text}</span></li>)}</ol>
-        </div>
       </Section>
 
-      <Section id="comparaison" title="Plaques ou glace ?" intro="Deux caisses partent ensemble. La A contient des plaques eutectiques, la B de la glace."><Comparison /></Section>
+      <Section id="retour" title="Le retour des plaques" intro="Tous les pêcheurs n’ont pas de congélateur. Nous proposons un point collectif au port, avec une consigne. Cette organisation reste à valider : elle n’existe pas encore."><ReturnLoop /></Section>
+      <Section id="comparaison" title="Plaques ou glace ?" intro="Deux caisses partent ensemble. La A contient des plaques eutectiques, la B de la glace." className="border-t border-line"><Versus detail /><div className="mt-14"><Comparison /></div></Section>
       <Section id="dashboard" title="Dashboard de surveillance thermique" className="border-t border-line"><Dashboard /></Section>
 
-      <Section id="tracabilite" title="Chaque lot a sa fiche" className="bg-tint" intro="Espèce, zone de pêche, port, heures de pêche et de mise en caisse : la fiche s’ouvre avec le numéro du lot ou le QR code de la caisse.">
+      <Section id="tracabilite" title="Chaque lot a sa fiche" className="border-t border-line" intro="Espèce, zone de pêche, port, heures de pêche et de mise en caisse : la fiche s’ouvre avec le numéro du lot ou le QR code de la caisse.">
         <div className="flex flex-wrap gap-3"><Link to="/tracabilite" className="btn btn-main">Chercher un lot</Link>{lot && <Link to={`/tracabilite/${lot.id}`} className="btn btn-line">Voir un exemple fictif</Link>}</div>
       </Section>
     </>

@@ -23,6 +23,7 @@ export function Resource(p: Props) {
   const [showOld, setShowOld] = useState(false)
   const [fail, setFail] = useState('')
   const [done, setDone] = useState('')
+  const [find, setFind] = useState('')
   const isOld = (r: Row) => (p.archive === 'active' ? !r.active : p.archive === 'archived' ? r.archived : false)
   const ok = (m: string) => { setDone(m); setFail('') }
   const e = p.feminine ? 'e' : ''
@@ -35,7 +36,9 @@ export function Resource(p: Props) {
   }
 
   if (edit) return <Form {...p} value={edit} onCancel={() => setEdit(null)} onSaved={async () => { setEdit(null); ok('Enregistré.'); await reload() }} />
-  const shown = rows?.filter((r) => showOld || !isOld(r)) ?? []
+  const q = find.trim().toLowerCase()
+  const listed = rows?.filter((r) => showOld || !isOld(r)) ?? []
+  const shown = q ? listed.filter((r) => Object.values(r).some((x) => typeof x === 'string' && x.toLowerCase().includes(q))) : listed
   const old = rows?.filter(isOld).length ?? 0
   return (
     <>
@@ -44,7 +47,8 @@ export function Resource(p: Props) {
         {canWrite && <button className="btn btn-main" onClick={() => { setDone(''); setFail(''); setEdit(p.blank()) }}><Plus size={18} aria-hidden />Ajouter {p.noun}</button>}
       </Head>
       <Problem>{fail || error}</Problem><Done>{done}</Done>
-      {!rows ? !error && <Loading /> : <Table head={[...p.head, '']} empty="Rien ici pour l’instant.">{shown.map((r) => (
+      {listed.length > 5 && <label className="mb-4 block max-w-sm"><span className="mb-1 block text-sm font-semibold">Filtrer la liste</span><input type="search" className="field" value={find} onChange={(ev) => setFind(ev.target.value)} /></label>}
+      {!rows ? !error && <Loading /> : <Table head={[...p.head, '']} empty={q ? 'Aucune ligne ne correspond à ce filtre.' : 'Rien ici pour l’instant.'}>{shown.map((r) => (
         <tr key={r.id} className={isOld(r) ? 'opacity-65' : ''}>{p.cells(r).map((c, i) => <td key={i}>{c}</td>)}
           <td><div className="flex flex-wrap justify-end gap-2">{p.extra?.(r, reload, setFail)}
             {canWrite && <button className="btn btn-line" onClick={() => { setDone(''); setFail(''); setEdit(r) }}><Pencil size={16} aria-hidden />Modifier<span className="sr-only"> {p.name(r)}</span></button>}
@@ -72,7 +76,7 @@ function Form({ table, fields, noun, value, onCancel, onSaved }: Props & { value
     <form onSubmit={save} className="max-w-4xl">
       <Head title={value.id ? `Modifier ${noun.replace(/^une? /, (m) => (m === 'une ' ? 'la ' : 'le '))}` : `Ajouter ${noun}`} />
       <Problem>{fail}</Problem>
-      <div className="grid gap-x-6 gap-y-5 sm:grid-cols-2">
+      <div className="paper-edge grid gap-x-6 gap-y-5 rounded-[6px] bg-panel p-5 sm:grid-cols-2 md:p-7">
         {fields.map((f) => {
           const val = (v[f.key] ?? '') as string
           const id = `f-${f.key}`

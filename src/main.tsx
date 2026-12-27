@@ -33,6 +33,9 @@ function expandShortLink() {
 expandShortLink()
 window.addEventListener('hashchange', () => { if (SHORT[location.hash.toLowerCase()] && (__STANDALONE__ || location.pathname === '/')) { expandShortLink(); if (!__STANDALONE__) location.reload() } })
 
+// Les autres pages se préparent quand le navigateur est libre : la navigation reste immédiate.
+if (!__STANDALONE__) (window.requestIdleCallback ?? ((f: () => void) => setTimeout(f, 2500)))(() => { void trace(); void import('./pages/Solution'); void import('./pages/Temperatures') })
+
 const Router = __STANDALONE__ ? HashRouter : BrowserRouter
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

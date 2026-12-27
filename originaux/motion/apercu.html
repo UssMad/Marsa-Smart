@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Marsa Smart — Motion & Visual Assets</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#071e30;color:#f5fbfc;font:16px/1.55 system-ui,sans-serif}main{max-width:1440px;margin:auto;padding:40px 5vw 70px}header{background:linear-gradient(90deg,#071e30e8,#071e3090,#071e3030),url('public/images/marsa/accueil-large.webp') 75% 58%/cover;padding:56px max(5vw,calc((100vw - 1280px)/2)) 74px}header img{width:160px}h1,h2,h3{letter-spacing:-.035em;line-height:1.1}h1{font-size:clamp(42px,6vw,88px);max-width:11ch;margin-bottom:22px}h2{font-size:clamp(29px,4vw,47px);margin:60px 0 20px}h3{font-size:1.2rem;margin:0 0 8px}p{max-width:75ch}a{color:#81dfe6}header p{max-width:480px;color:#daecf1}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:18px}.grid.motion{grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr))}.card{background:#0e3044;border:1px solid #1b485a;border-radius:13px;overflow:hidden}video,img.asset{width:100%;aspect-ratio:16/9;display:block;background:#061724;object-fit:contain}.card figure{margin:0}img.asset.cover{object-fit:cover}img.asset.transparent{background:#deeff3}video.portrait{aspect-ratio:16/9}.copy{padding:19px;min-height:105px}.copy p{margin:8px 0;color:#b8d4db;font-size:.9rem}code{display:block;font-size:.72rem;overflow-wrap:anywhere;color:#80d7e3}.links{display:flex;gap:12px;flex-wrap:wrap;font-size:14px;margin-top:14px}.tag{font:700 11px/1.5 system-ui;letter-spacing:.15em;text-transform:uppercase;color:#80d7e3}footer{border-top:1px solid #215062;margin-top:48px;padding-top:24px;font-size:14px;color:#a9c7d1}button{font:inherit} @media(max-width:600px){main{padding-top:20px}header{background-image:linear-gradient(180deg,#071e30a0,#071e3035),url('public/images/marsa/accueil-mobile.webp');background-position:center;min-height:58vh}}
+</style>
+</head>
+<body>
+<header>
+<img src="public/images/marsa/logo-blanc.webp" alt="MARSA SMART">
+<p class="tag">Guide d'intégration · Salon Halieutis</p>
+<h1>Images en mouvement</h1>
+<p>Les sources locales pour dynamiser le site existant. Lancez les vidéos pour comparer les fonds et leurs cadrages.</p>
+<a href="CLAUDE-CODE.md">Lire le guide pour Claude Code</a>
+</header>
+<main>
+<h2>Vidéos et fonds animés</h2>
+<p>Formats MP4 H.264, silencieux. Les mouvements de caméra et les illustrations 3D sont des visualisations. Les quatre fonds sont conçus pour tourner en boucle.</p>
+<div id="motion" class="grid motion"></div>
+<h2>Le trajet du poisson</h2>
+<p>Sept visuels associés à la frise interactive actuellement présente sur la page d'accueil.</p>
+<div id="journey" class="grid"></div>
+<h2>Prototype et identité</h2>
+<div id="product" class="grid"></div>
+<footer>MARSA SMART · Illustrations générées par IA et animations originales calculées. Les logos fournis sont conservés. L'installation d'échange est une proposition conceptuelle. Aucune illustration ne prouve la performance thermique réelle.</footer>
+</main>
+<script>
+const images='public/images/marsa/', videos='public/videos/marsa/';
+const motion=[
+['hero-camera-desktop','Accueil — écran large','Mouvement de caméra sur le bateau illustratif, 10 s.'],
+['hero-camera-mobile','Accueil — smartphone','Cadrage portrait, mouvement de caméra sur le même thème, 10 s.'],
+['ocean-3d-loop','Transition — océan','Vagues animées et reflets calculés en 3D, 10 s.'],
+['vague-digitale-loop','Section 3D et pied de page','Surface ondulante et filaments lumineux, 10 s.'],
+['voyage-poisson','Storytelling — le trajet','Montage de sept images avec fondus successifs.']
+];
+for(const [file,title,desc] of motion){
+const isPortrait=file.endsWith('mobile');
+const loop=file==='voyage-poisson'?'':'loop';
+document.getElementById('motion').insertAdjacentHTML('beforeend',`<article class="card"><video ${loop} class="${isPortrait?'portrait':''}" controls muted playsinline preload="none" poster="${images}motion/${file}-poster.webp" src="${videos}${file}.mp4" aria-label="${title}"></video><div class="copy"><h3>${title}</h3><p>${desc}</p><code>${videos}${file}.mp4</code><div class="links"><a href="${videos}${file}.mp4" download>MP4</a><a href="${images}motion/${file}-poster.webp" download>Poster</a></div></div></article>`);
+}
+const journey=[
+['01-pecheur','Pêcheur'],['02-debarquement','Débarquement'],['03-criee','Criée'],['04-mareyeur','Mareyeur'],['05-transport','Transport'],['06-poissonnerie','Poissonnerie'],['07-consommateur','Consommateur']
+];
+function card(group,path,title,desc,style='cover'){document.getElementById(group).insertAdjacentHTML('beforeend',`<article class="card"><img loading="lazy" alt="${title}" class="asset ${style}" src="${images}${path}.webp"><div class="copy"><h3>${title}</h3><p>${desc}</p><code>${images}${path}.webp</code><div class="links"><a href="${images}${path}.webp" download>WebP</a></div></div></article>`)}
+for(const [file,title] of journey)card('journey','journey/'+file,title,'Illustration de l’étape logistique.');
+const product=[
+['point-echange','Point collectif d’échange','Concept proposé à valider.'],
+['caisse-plaques','Caisse A','Plaques eutectiques.','transparent'],
+['caisse-glace','Caisse B','Glace pilée.','transparent'],
+['vue-eclatee','Vue éclatée','Complément illustratif de la maquette 3D.','transparent'],
+['capteur','Boîtier de surveillance','Gros plan illustratif.'],
+['port','Le port','Contexte maritime marocain.'],
+['accueil-large','Accueil desktop','Fond statique.'],
+['accueil-mobile','Accueil mobile','Fond portrait.','transparent'],
+['vague','Vague numérique','Fond statique léger.'],
+['logo-bleu','Logo bleu officiel','Fond clair.','transparent'],
+['logo-blanc','Logo blanc officiel','Fond sombre.','']
+];
+for(const a of product)card('product',...a);
+</script>
+</body>
+</html>

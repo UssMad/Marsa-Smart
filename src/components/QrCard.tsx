@@ -10,7 +10,7 @@ const makeUrl = (path: string, saved: string | null) => {
   return __STANDALONE__ ? `${base}#${path}` : base + path
 }
 export const usePublicUrl = (path: string) => makeUrl(path, useData().publicUrl)
-const local = /^(localhost|127\.|192\.168\.|10\.|$)/.test(location.hostname)
+const LOCAL_SITE = !CONFIGURED && /^(localhost|127\.|192\.168\.|10\.|$)/.test(location.hostname)
 const opts = { margin: 2, errorCorrectionLevel: 'M', color: { dark: '#082f49', light: '#ffffff' } } as const
 
 export function QrCode({ path, className = '' }: { path: string; className?: string }) {
@@ -22,11 +22,11 @@ export function QrCode({ path, className = '' }: { path: string; className?: str
 
 export function QrCard({ path, title, file }: { path: string; title: string; file: string }) {
   const url = usePublicUrl(path)
-  const temporary = local && /^http:/.test(url)
+  const temporary = LOCAL_SITE && /^http:/.test(url)
   const png = async () => downloadDataUrl(await QRCode.toDataURL(url, { ...opts, width: 1200 }), `${file}.png`)
   const svg = async () => downloadText(await QRCode.toString(url, { ...opts, type: 'svg' }), 'image/svg+xml', `${file}.svg`)
   return (
-    <div className="flex flex-wrap items-center gap-5">
+    <div className="qr flex flex-wrap items-center gap-5">
       <QrCode path={path} className="size-36 shrink-0" />
       <div className="min-w-0 flex-1 basis-52">
         <h3>{title}</h3>

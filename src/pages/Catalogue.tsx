@@ -9,8 +9,8 @@ export default function CataloguePage() {
   useTitle('À feuilleter')
   return (
     <>
-      <PageHead title="Prenez-le en main"><p>Le catalogue et le dépliant du stand, à feuilleter ici. Au fil des pages, des boutons mènent à la partie du site dont elles parlent.</p></PageHead>
-      <Section id="catalogue" title="Le catalogue" className="overflow-x-clip"><Catalogue /></Section>
+      <PageHead compact title="Prenez-le en main" image="journey/02-debarquement"><p>Le catalogue et le dépliant du stand, à feuilleter ici. Au fil des pages, des boutons mènent à la partie du site dont elles parlent.</p></PageHead>
+      <Section id="catalogue" title="Le catalogue" className="overflow-x-clip pt-6! md:pt-8!"><Catalogue /></Section>
       <Section id="depliant" title="Le dépliant" intro="Trois volets, comme sur papier. Touchez-le pour l’ouvrir." className="overflow-x-clip bg-tint"><Leaflet /></Section>
       <Section id="emporter" title="Emportez-les">
         <div className="grid items-start gap-10 lg:grid-cols-2">
