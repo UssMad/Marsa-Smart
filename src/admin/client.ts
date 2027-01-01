@@ -1,6 +1,9 @@
 import { createClient } from '@supabase/supabase-js'
 import { SUPABASE_KEY, SUPABASE_URL, supabaseReady } from '../data/backend'
 
+/** Arrivée par le lien « Mot de passe oublié ». À lire avant createClient, qui efface l'adresse. */
+export const RECOVERY = /[#&]type=recovery(&|$)/.test(location.hash)
+
 export const sb = createClient(supabaseReady ? SUPABASE_URL : 'https://non-configure.invalid', SUPABASE_KEY || 'non-configure', { auth: { storageKey: 'marsa-admin' } })
 
 /** Base de cet ordinateur (npm run local), et non Supabase. */

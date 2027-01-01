@@ -1,7 +1,7 @@
 // MARSA SMART sur cet ordinateur : le site, l'administration et une base PostgreSQL locale (PGlite).
 // Mêmes tables et mêmes règles d'accès que Supabase. Écoute uniquement sur cet ordinateur.
 import { execFile } from 'node:child_process'
-import { createHash, randomBytes, randomInt, scryptSync, timingSafeEqual } from 'node:crypto'
+import { createHash, randomBytes, randomInt, randomUUID, scryptSync, timingSafeEqual } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, statSync } from 'node:fs'
 import http from 'node:http'
 import path from 'node:path'
@@ -14,6 +14,8 @@ const DATA = process.env.MARSA_DONNEES || path.join(ROOT, '.local', 'base')
 const PORT = Number(process.env.MARSA_PORT) || 4180
 const EMAIL = 'admin@marsa.local'
 const HOUR = 3600
+// Les mêmes en-têtes de sécurité que le site en ligne.
+const SECURITY = Object.fromEntries(JSON.parse(readFileSync(path.join(ROOT, 'vercel.json'), 'utf8')).headers[0].headers.map((h) => [h.key.toLowerCase(), h.value]))
 const TYPES = { html: 'text/html; charset=utf-8', js: 'text/javascript', css: 'text/css', webp: 'image/webp', png: 'image/png', svg: 'image/svg+xml', ico: 'image/x-icon', woff2: 'font/woff2', mp4: 'video/mp4', pdf: 'application/pdf', txt: 'text/plain' }
 
 const sha = (s) => createHash('sha256').update(s).digest('hex')
@@ -38,6 +40,9 @@ async function openDb() {
       grant execute on function auth.uid() to anon, authenticated;`)
     await db.exec(readFileSync(path.join(ROOT, 'supabase/migrations/0001_marsa_smart.sql'), 'utf8'))
   }
+  // Sans effet si c'est déjà fait : met aussi à jour une base créée avant.
+  await db.exec(readFileSync(path.join(ROOT, 'supabase/migrations/0002_auteur_evenements.sql'), 'utf8'))
+  await db.exec('alter table auth.tokens add column if not exists sid uuid')
   const exists = (await db.query('select 1 from auth.users where email = $1', [EMAIL])).rows.length
   if (exists && !process.argv.includes('--nouveau-mot-de-passe')) return null
   const password = newPassword()
@@ -61,44 +66,57 @@ const userOf = async (uid) => {
   const u = (await db.query('select id, email from auth.users where id = $1', [uid])).rows[0]
   return { ...u, aud: 'authenticated', role: 'authenticated', app_metadata: {}, user_metadata: {}, created_at: '2026-01-01T00:00:00Z' }
 }
-async function openSession(uid) {
+async function openSession(uid, sid = randomUUID()) {
   const access = `local.${randomBytes(32).toString('hex')}.x`, refresh = randomBytes(32).toString('hex')
   await db.query(`delete from auth.tokens where expires < now()`)
-  await db.query(`insert into auth.tokens values ($1, $3, 'access', now() + interval '1 hour'), ($2, $3, 'refresh', now() + interval '7 days')`, [sha(access), sha(refresh), uid])
+  await db.query(`insert into auth.tokens (token, uid, kind, expires, sid) values ($1, $3, 'access', now() + interval '1 hour', $4), ($2, $3, 'refresh', now() + interval '7 days', $4)`, [sha(access), sha(refresh), uid, sid])
   return { access_token: access, refresh_token: refresh, token_type: 'bearer', expires_in: HOUR, expires_at: Math.floor(Date.now() / 1000) + HOUR, user: await userOf(uid) }
 }
-const find = async (token, kind) => (await db.query('select uid from auth.tokens where token = $1 and kind = $2 and expires > now()', [sha(token), kind])).rows[0]?.uid
+const find = async (token, kind) => (await db.query('select uid, sid from auth.tokens where token = $1 and kind = $2 and expires > now()', [sha(token), kind])).rows[0]
 
 let failures = 0, blockedUntil = 0
 class Refus extends Error { constructor(status, code, message) { super(message); this.status = status; this.code = code } }
 const NAME = /^[a-z_]{1,40}$/, TABLES = ['profiles', 'crates', 'sensors', 'sessions', 'lots', 'events', 'alerts', 'settings', 'audit_logs']
 const names = (list) => { if (!list.length || !list.every((n) => NAME.test(n))) throw new Refus(400, 'local', 'Colonne invalide'); return list }
 
-async function auth(url, method, body, uid) {
+function checkPassword(given, saved) {
+  if (Date.now() < blockedUntil) throw new Refus(429, 'over_request_rate_limit', 'Trop d’essais')
+  if (!saved || !same(String(given ?? ''), saved)) {
+    if (++failures >= 6) { failures = 0; blockedUntil = Date.now() + 60_000 }
+    throw new Refus(400, 'invalid_credentials', 'Invalid login credentials')
+  }
+  failures = 0
+}
+/** Ferme les sessions du compte, sauf `keep`. */
+const closeSessions = (uid, keep = null) => db.query('delete from auth.tokens where uid = $1 and ($2::uuid is null or sid is distinct from $2)', [uid, keep])
+
+async function auth(url, method, body, uid, sid) {
   const what = url.pathname.slice(9)
   if (what === 'token' && method === 'POST') {
     if (url.searchParams.get('grant_type') === 'refresh_token') {
       const owner = await find(String(body.refresh_token ?? ''), 'refresh')
       if (!owner) throw new Refus(400, 'refresh_token_not_found', 'Session terminée')
       await db.query('delete from auth.tokens where token = $1', [sha(String(body.refresh_token))])
-      return openSession(owner)
+      return openSession(owner.uid, owner.sid ?? undefined)
     }
-    if (Date.now() < blockedUntil) throw new Refus(429, 'over_request_rate_limit', 'Trop d’essais')
     const u = (await db.query('select id, pw from auth.users where email = $1', [String(body.email ?? '').trim().toLowerCase()])).rows[0]
-    if (!u || !same(String(body.password ?? ''), u.pw)) {
-      if (++failures >= 6) { failures = 0; blockedUntil = Date.now() + 60_000 }
-      throw new Refus(400, 'invalid_credentials', 'Invalid login credentials')
-    }
-    failures = 0
+    checkPassword(body.password, u?.pw)
     return openSession(u.id)
   }
   if (!uid) throw new Refus(401, 'no_authorization', 'Connexion nécessaire')
-  if (what === 'logout') { await db.query('delete from auth.tokens where uid = $1', [uid]); return undefined }
+  if (what === 'logout') {
+    const scope = url.searchParams.get('scope')
+    if (scope === 'local' && sid) await db.query('delete from auth.tokens where sid = $1', [sid])
+    else await closeSessions(uid, scope === 'others' ? sid : null)
+    return undefined
+  }
   if (what === 'user') {
     if (method === 'PUT') {
       const p = String(body.password ?? '')
       if (p.length < 12) throw new Refus(422, 'weak_password', '12 caractères au minimum.')
+      checkPassword(body.current_password, (await db.query('select pw from auth.users where id = $1', [uid])).rows[0]?.pw)
       await db.query('update auth.users set pw = $1 where id = $2', [hash(p), uid])
+      await closeSessions(uid, sid)
     }
     return userOf(uid)
   }
@@ -132,7 +150,7 @@ async function rest(url, method, body, uid, single) {
 function file(req, res, pathname) {
   let f = path.join(SITE, decodeURIComponent(pathname))
   if (!f.startsWith(SITE) || !existsSync(f) || statSync(f).isDirectory()) f = path.join(SITE, 'index.html')
-  const size = statSync(f).size, head = { 'content-type': TYPES[f.split('.').pop()] ?? 'application/octet-stream', 'accept-ranges': 'bytes', 'x-content-type-options': 'nosniff' }
+  const size = statSync(f).size, head = { 'content-type': TYPES[f.split('.').pop()] ?? 'application/octet-stream', 'accept-ranges': 'bytes', ...SECURITY }
   const range = /^bytes=(\d+)-(\d*)$/.exec(req.headers.range ?? '')
   const start = range ? +range[1] : 0, end = range?.[2] ? Math.min(+range[2], size - 1) : size - 1
   if (start > end) { res.writeHead(416); return res.end() }
@@ -141,7 +159,7 @@ function file(req, res, pathname) {
 }
 
 const server = http.createServer(async (req, res) => {
-  const send = (status, data) => { res.writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store' }); res.end(data === undefined ? '' : JSON.stringify(data)) }
+  const send = (status, data) => { res.writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }); res.end(data === undefined ? '' : JSON.stringify(data)) }
   try {
     // Un autre site ne doit pas pouvoir se faire passer pour celui-ci.
     if (![`localhost:${PORT}`, `127.0.0.1:${PORT}`].includes(req.headers.host)) return send(403, { message: 'Adresse refusée' })
@@ -151,9 +169,9 @@ const server = http.createServer(async (req, res) => {
     for await (const c of req) { raw += c; if (raw.length > 1e6) throw new Refus(413, 'local', 'Trop de données') }
     const body = raw ? JSON.parse(raw) : {}
     const bearer = (req.headers.authorization ?? '').replace('Bearer ', '')
-    const uid = bearer.startsWith('local.') ? await find(bearer, 'access') : undefined
+    const { uid, sid } = (bearer.startsWith('local.') && await find(bearer, 'access')) || {}
     if (bearer.startsWith('local.') && !uid) throw new Refus(401, 'PGRST301', 'Session terminée')
-    const data = url.pathname.startsWith('/auth') ? await auth(url, req.method, body, uid) : await rest(url, req.method, body, uid, (req.headers.accept ?? '').includes('pgrst.object'))
+    const data = url.pathname.startsWith('/auth') ? await auth(url, req.method, body, uid, sid) : await rest(url, req.method, body, uid, (req.headers.accept ?? '').includes('pgrst.object'))
     send(data === undefined ? 204 : 200, data)
   } catch (e) { send(e.status ?? (e.code === '42501' ? 403 : 400), { code: e.code, message: e.message }) }
 })

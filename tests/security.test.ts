@@ -1,4 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest'
+import { createHash } from 'node:crypto'
+import { readFileSync } from 'node:fs'
+import { isSecretKey } from '../src/lib/key'
 import { createDb, USERS } from './db'
 
 let as: Awaited<ReturnType<typeof createDb>>['as']
@@ -51,6 +54,33 @@ describe('analyste et opérateur', () => {
     expect(await as('operator', 'update settings set temp_max = 3 returning id')).toHaveLength(0)
     expect(await as('operator', `update profiles set role = 'super_admin' returning id`)).toHaveLength(0)
     expect(await as('operator', 'select id from audit_logs')).toHaveLength(0)
+  })
+})
+
+describe('auteur des événements', () => {
+  it('est le compte connecté, et personne ne peut en écrire un autre', async () => {
+    const [e] = await as<any>('operator', `insert into events (session_id, type, happened_at) values ($1, 'ice', now()) returning id, created_by`, [ids.s])
+    expect(e.created_by).toBe(USERS.operator)
+    await as('operator', `update events set comment = 'ok' where id = $1`, [e.id])
+    await expect(as('operator', `insert into events (session_id, type, happened_at, created_by) values ($1, 'ice', now(), $2)`, [ids.s, USERS.super])).rejects.toThrow(denied)
+    await expect(as('super', `update events set created_by = $2 where id = $1`, [e.id, USERS.analyst])).rejects.toThrow(denied)
+  })
+})
+
+describe('mise en ligne', () => {
+  const headers: { key: string; value: string }[] = JSON.parse(readFileSync('vercel.json', 'utf8')).headers[0].headers
+  it('refuse une clé secrète, accepte une clé publique', () => {
+    const jwt = (role: string) => `x.${Buffer.from(JSON.stringify({ role })).toString('base64url')}.x`
+    for (const k of ['sb_secret_abc', ' sb_secret_abc', jwt('service_role')]) expect(isSecretKey(k), k).toBe(true)
+    for (const k of ['sb_publishable_abc', jwt('anon'), 'base-locale', '']) expect(isSecretKey(k), k).toBe(false)
+  })
+  it('la politique de contenu autorise exactement les scripts écrits dans les pages', () => {
+    const csp = headers.find((h) => h.key === 'Content-Security-Policy')!.value
+    const wanted = ['index.html', 'public/maquette/index.html'].flatMap((f) => [...readFileSync(f, 'utf8').replace(/\r\n/g, '\n').matchAll(/<script(?![^>]*\ssrc=)[^>]*>([\s\S]*?)<\/script>/g)].map((m) => `'sha256-${createHash('sha256').update(m[1]).digest('base64')}'`))
+    expect(csp.match(/'sha256-[^']+'/g)!.sort()).toEqual(wanted.sort())
+  })
+  it('Netlify et Vercel envoient les mêmes en-têtes', () => {
+    expect(readFileSync('public/_headers', 'utf8').replace(/\r\n/g, '\n')).toBe(`/*\n${headers.map((h) => `  ${h.key}: ${h.value}\n`).join('')}`)
   })
 })
 

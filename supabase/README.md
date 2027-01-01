@@ -6,11 +6,14 @@ Aucun compte n'existe par défaut, et aucun mot de passe n'est écrit dans le co
 
 1. Sur supabase.com, créez un projet. Gardez le mot de passe de la base pour vous : le site n'en a pas besoin.
 2. Ouvrez **SQL Editor**, collez tout le fichier `migrations/0001_marsa_smart.sql`, puis **Run**. Une seule fois.
+3. Faites de même avec `migrations/0002_auteur_evenements.sql`.
 
 ## 2. Fermer les inscriptions
 
 Dans **Authentication**, réglages de connexion, désactivez l'inscription de nouveaux utilisateurs (« Allow new users to sign up »).
 Même si vous l'oubliez, un nouveau compte n'a aucun droit tant qu'un Super Admin ne lui en donne pas.
+
+Au même endroit, réglez la longueur minimale du mot de passe à 12 caractères et, si l'option est proposée, exigez le mot de passe actuel pour en changer.
 
 ## 3. Créer votre compte
 
@@ -31,7 +34,7 @@ Le résultat doit indiquer une ligne modifiée. Zéro ligne : l'email ne corresp
 2. Reconstruisez le site (`npm run build`). Chez l'hébergeur, ajoutez les deux mêmes variables.
 3. Dans **Authentication > URL Configuration**, ajoutez `https://VOTRE_SITE/admin/nouveau-mot-de-passe` aux adresses de redirection, pour « Mot de passe oublié ».
 
-N'utilisez jamais la clé secrète ou `service_role` ici : elle contourne toutes les règles d'accès.
+N'utilisez jamais la clé secrète ou `service_role` ici : elle contourne toutes les règles d'accès. Si elle s'y trouve, la construction du site s'arrête.
 
 ## 5. Première connexion
 

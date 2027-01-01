@@ -6,7 +6,7 @@ import { img } from '../assets'
 import { useTitle } from '../components/ui'
 import { Pic } from '../motion/media'
 import { supabaseReady } from '../data/backend'
-import { explain, LOCAL, ROLES, sb, type Profile } from './client'
+import { explain, LOCAL, RECOVERY, ROLES, sb, type Profile } from './client'
 import { AlertsPage, Audit, Backup, Overview, QrPage, SettingsPage, Users } from './more'
 import { Crates, Events, Lots, Sensors, Sessions } from './pages'
 import { Done, Problem } from './ui'
@@ -52,11 +52,23 @@ function Login() {
   )
 }
 
-function NewPassword() {
-  const [p, setP] = useState(''), [fail, setFail] = useState('')
+function NewPassword({ email }: { email: string }) {
+  const [old, setOld] = useState(''), [p, setP] = useState(''), [fail, setFail] = useState(''), [busy, setBusy] = useState(false)
   const go = useNavigate()
-  const submit = async (e: FormEvent) => { e.preventDefault(); const { error } = await sb.auth.updateUser({ password: p }); if (error) setFail(`Mot de passe refusé : ${error.message}`); else go('/admin/dashboard', { replace: true }) }
-  return <Gate title="Nouveau mot de passe"><form onSubmit={submit} className="space-y-4"><Problem>{fail}</Problem><label className="block"><b>Nouveau mot de passe</b><input className="field mt-1" type="password" autoComplete="new-password" minLength={12} required value={p} onChange={(e) => setP(e.target.value)} /><span className="text-sm text-soft">12 caractères au minimum.</span></label><button className="btn btn-main w-full">Enregistrer le mot de passe</button></form></Gate>
+  const submit = async (e: FormEvent) => {
+    e.preventDefault(); setBusy(true); setFail('')
+    const stop = (m: string) => { setFail(m); setBusy(false) }
+    if (!RECOVERY) {
+      const { error } = await sb.auth.signInWithPassword({ email, password: old })
+      if (error) return stop(error.status === 429 ? 'Trop d’essais. Attendez quelques minutes.' : error.status === 400 ? 'Le mot de passe actuel est incorrect.' : explain(error))
+    }
+    const { error } = await sb.auth.updateUser({ password: p, ...(!RECOVERY && { current_password: old }) })
+    if (error) return stop(`Mot de passe refusé : ${error.message}`)
+    const others = await sb.auth.signOut({ scope: 'others' })
+    if (others.error) return stop('Mot de passe changé, mais les autres appareils sont peut-être encore connectés. Déconnectez-vous puis reconnectez-vous.')
+    go('/admin/dashboard', { replace: true })
+  }
+  return <Gate title="Nouveau mot de passe"><form onSubmit={submit} className="space-y-4"><Problem>{fail}</Problem>{!RECOVERY && <label className="block"><b>Mot de passe actuel</b><input className="field mt-1" type="password" autoComplete="current-password" required value={old} onChange={(e) => setOld(e.target.value)} /></label>}<label className="block"><b>Nouveau mot de passe</b><input className="field mt-1" type="password" autoComplete="new-password" minLength={12} required value={p} onChange={(e) => setP(e.target.value)} /><span className="text-sm text-soft">12 caractères au minimum. Les autres appareils seront déconnectés.</span></label><button className="btn btn-main w-full" disabled={busy}>Enregistrer le mot de passe</button></form></Gate>
 }
 
 function Shell({ profile }: { profile: Profile }) {
@@ -115,7 +127,7 @@ export default function AdminApp() {
   if (!supabaseReady) return <Gate title="Administration non reliée"><p>L’espace d’administration est prêt, mais aucune base Supabase n’est encore configurée.</p><p>Suivez le guide <b>supabase/README.md</b> du projet, puis relancez le site.</p><Link className="btn btn-main" to="/">Revenir au site</Link></Gate>
   if (session === undefined) return <Gate title="Administration"><p role="status">Chargement</p></Gate>
   if (!session) return pathname === '/admin/login' ? <Login /> : <Navigate to="/admin/login" replace />
-  if (pathname === '/admin/nouveau-mot-de-passe') return <NewPassword />
+  if (pathname === '/admin/nouveau-mot-de-passe') return <NewPassword email={session.user.email ?? ''} />
   const out = <button className="btn btn-line" onClick={() => void sb.auth.signOut()}>Se déconnecter</button>
   if (fail) return <Gate title="Connexion impossible"><Problem>{fail}</Problem>{out}</Gate>
   if (profile === undefined) return <Gate title="Administration"><p role="status">Vérification de vos droits</p></Gate>

@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { PGlite } from '@electric-sql/pglite'
 
 export const USERS = { super: '00000000-0000-4000-8000-000000000001', operator: '00000000-0000-4000-8000-000000000002', analyst: '00000000-0000-4000-8000-000000000003', visitor: '00000000-0000-4000-8000-000000000004' }
@@ -15,7 +15,7 @@ export async function createDb() {
     grant execute on function auth.uid() to anon, authenticated;
     alter default privileges in schema public grant all on tables to anon, authenticated;
     alter default privileges in schema public grant execute on functions to anon, authenticated;`)
-  await db.exec(readFileSync('supabase/migrations/0001_marsa_smart.sql', 'utf8'))
+  for (const f of readdirSync('supabase/migrations').sort()) await db.exec(readFileSync(`supabase/migrations/${f}`, 'utf8'))
   for (const [k, id] of Object.entries(USERS)) await db.query('insert into auth.users values ($1, $2)', [id, `${k}@test.local`])
   await db.exec(`update profiles set role = 'super_admin' where id = '${USERS.super}'; update profiles set role = 'operator' where id = '${USERS.operator}'; update profiles set role = 'analyst' where id = '${USERS.analyst}';`)
   /** Exécute une requête comme le ferait l'API : rôle Postgres et identité de l'appelant. */
