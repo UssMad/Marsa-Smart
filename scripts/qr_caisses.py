@@ -1,7 +1,7 @@
 """Pose l'autocollant QR code sur toutes les caisses : site, vidéo d'accueil, catalogue et dépliant.
 
 Pour changer l'adresse du QR code : VITE_PUBLIC_URL dans .env.local (la même que le site),
-ou ADRESSE_PROVISOIRE ci-dessous tant que le site n'est pas en ligne. Puis relancer :
+ou ADRESSE ci-dessous si cette variable est absente. Puis relancer :
 
     pip install pillow numpy opencv-python-headless pymupdf segno imageio-ffmpeg
     python scripts/qr_caisses.py
@@ -12,7 +12,7 @@ import io, os, pathlib, re, subprocess, tempfile, zipfile
 import cv2, imageio_ffmpeg, numpy as np, pymupdf, segno
 from PIL import Image
 
-ADRESSE_PROVISOIRE = 'https://isiam.ma/'
+ADRESSE = 'https://marsaa-smart.vercel.app/'
 
 R = pathlib.Path(__file__).resolve().parent.parent
 SRC, IMG = R / 'originaux/sans-etiquette', R / 'public/images/marsa'
@@ -42,7 +42,7 @@ def adresse():
             m = re.search(r'^VITE_PUBLIC_URL=[ \t]*["\']?([^\s"\'#]+)', (R / f).read_text('utf8'), re.M)
             if m:
                 return m[1].rstrip('/') + '/'
-    return ADRESSE_PROVISOIRE
+    return ADRESSE
 
 
 def autocollant(photo, url, coins, papier):
@@ -144,7 +144,7 @@ def main():
     for nom, x0, x1 in (('dos', 741, 1481), ('couverture', 1481, 2222)):
         page.crop((x0, 0, x1, 1571)).save(R / f'public/catalogue/{nom}.webp', quality=88, method=6)
     (R / 'originaux/depliant.pdf').write_bytes(PLI.read_bytes())
-    print('QR code :', url, '(provisoire)' if url == ADRESSE_PROVISOIRE else '')
+    print('QR code :', url)
 
 
 if __name__ == '__main__':
