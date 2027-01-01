@@ -5,6 +5,7 @@
 #include <WiFi.h>
 #include <WiFiClientSecure.h>
 
+#include "certificats.h"
 #include "config.h"
 #include "secrets.h"
 
@@ -59,8 +60,8 @@ void connecterWifi() {
 
 bool envoyer(const String& champs) {
   WiFiClientSecure client;
-  // Chiffre la cle, mais ne verifie pas l'identite du serveur : pas de certificat a renouveler.
-  client.setInsecure();
+  // Verifie l'identite de ThingSpeak avant d'envoyer la cle. Sinon, rien n'est envoye.
+  client.setCACert(AUTORITES_THINGSPEAK);
   HTTPClient http;
   http.setConnectTimeout(6000);
   http.setTimeout(6000);
@@ -68,7 +69,10 @@ bool envoyer(const String& champs) {
   http.addHeader("Content-Type", "application/x-www-form-urlencoded");
   const int code = http.POST("api_key=" THINGSPEAK_WRITE_KEY + champs);
   const long numero = code == 200 ? http.getString().toInt() : 0;
+  char erreurTls[96] = "";
+  const int codeTls = code < 0 ? client.lastError(erreurTls, sizeof(erreurTls)) : 0;
   http.end();
+  if (codeTls) { Serial.printf("  Connexion securisee refusee (%d) : %s\n", codeTls, erreurTls); return false; }
   // ThingSpeak repond 0 quand il refuse la mesure (cle fausse ou envoi trop rapproche).
   if (numero > 0) { Serial.printf("  Envoye, mesure n %ld\n", numero); return true; }
   Serial.printf("  Envoi refuse (HTTP %d). Cle d'ecriture ou delai a verifier.\n", code);

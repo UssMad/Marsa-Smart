@@ -81,11 +81,12 @@ Ajoutez `Field 3` et `Field 4` au channel, retirez les `//` des deux dernières 
 | Le WiFi ne se connecte jamais | Bande 2,4 GHz, majuscules du nom, mot de passe |
 | Envoi refusé (HTTP 200) | Autre appareil qui envoie avec la même clé, ou clé fausse |
 | Envoi refusé (HTTP -1 ou -11) | Le téléphone a le WiFi mais pas de données mobiles |
+| Connexion securisee refusee | WiFi qui intercepte les connexions (essayez le partage d'un téléphone), ou `certificats.h` à mettre à jour |
 | Le téléversement échoue | Câble USB sans données, ou maintenez BOOT au début |
 | Le site reste vide | Channel non public, mauvais Channel ID, ou `VITE_SESSION_START` dans le futur |
 
 ## Limites
 
 - Sans réseau, les mesures sont perdues : le boîtier ne les garde pas en mémoire. Le site montre l'interruption.
-- La connexion à ThingSpeak est chiffrée, mais l'identité du serveur n'est pas vérifiée.
+- L'ESP32 vérifie l'identité de ThingSpeak avant d'envoyer la clé. Si ThingSpeak change un jour d'autorité de certification (aujourd'hui DigiCert), les envois s'arrêtent : il faut alors mettre à jour `certificats.h`. Ne revenez pas à `setInsecure()`.
 - Le boîtier et la batterie ne sont pas étanches. Gardez-les hors de la caisse, loin de l'eau.
