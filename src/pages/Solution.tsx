@@ -99,7 +99,7 @@ export default function Solution() {
 
       <Section id="prototype" title="Ce qu’il y a dans le prototype">
         <div className="grid gap-10 lg:grid-cols-[1fr_1.7fr] lg:gap-16">
-          <figure className="self-start lg:sticky lg:top-40"><Pic path="vue-eclatee" alt="Vue éclatée : sardines, plaques eutectiques, puis caisse bleue avec son boîtier" w={1024} h={1536} small={false} className="crate-shot mx-auto max-h-[70svh] w-auto" /><figcaption className="mt-3 text-center text-sm text-soft">Visuel illustratif du prototype. <Link to="/#caisse" className="font-semibold text-link underline underline-offset-4">Ouvrir la caisse en 3D</Link></figcaption></figure>
+          <figure className="self-start lg:sticky lg:top-40"><Pic path="vue-eclatee" alt="Vue éclatée : sardines, plaques eutectiques, puis caisse bleue avec son QR code" w={1024} h={1536} small={false} className="crate-shot mx-auto max-h-[70svh] w-auto" /><figcaption className="mt-3 text-center text-sm text-soft">Visuel illustratif du prototype. <Link to="/#caisse" className="font-semibold text-link underline underline-offset-4">Ouvrir la caisse en 3D</Link></figcaption></figure>
           <div className="divide-y divide-line border-y border-line">
             {PARTS.map((p, i) => (
               <details key={p.name} open={i === 0} className="group py-4">

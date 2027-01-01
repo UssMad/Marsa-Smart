@@ -3,8 +3,8 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 
-export type PartId = 'caisse' | 'froid' | 'poisson' | 'sonde' | 'boitier' | 'qr'
-export const PART_IDS: PartId[] = ['caisse', 'froid', 'poisson', 'sonde', 'boitier', 'qr']
+export type PartId = 'caisse' | 'froid' | 'poisson' | 'sonde' | 'qr'
+export const PART_IDS: PartId[] = ['caisse', 'froid', 'poisson', 'sonde', 'qr']
 
 const L = 6, W = 4.2, H = 2.1
 const smooth = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t) }
@@ -102,7 +102,7 @@ export function createCrate(canvas: HTMLCanvasElement, qr: HTMLCanvasElement, li
   })
   wet.wrapS = wet.wrapT = THREE.RepeatWrapping; wet.repeat.set(0.42, 0.42)
 
-  const parts: Record<PartId, THREE.MeshStandardMaterial[]> = { caisse: [], froid: [], poisson: [], sonde: [], boitier: [], qr: [] }
+  const parts: Record<PartId, THREE.MeshStandardMaterial[]> = { caisse: [], froid: [], poisson: [], sonde: [], qr: [] }
   const mat = (part: PartId, color: number, o: THREE.MeshPhysicalMaterialParameters = {}) => { const m = new THREE.MeshPhysicalMaterial({ color, roughness: 0.45, emissive: 0x00b4d8, emissiveIntensity: 0, ...o }); parts[part].push(m); return m }
   const mesh = (g: THREE.BufferGeometry, m: THREE.Material, x = 0, y = 0, z = 0) => { const b = new THREE.Mesh(g, m); b.position.set(x, y, z); b.castShadow = b.receiveShadow = !light; return b }
   const box = (w: number, h: number, d: number, m: THREE.Material, x = 0, y = 0, z = 0, r = 0.06) => mesh(new RoundedBoxGeometry(w, h, d, 3, Math.min(r, w / 2.01, h / 2.01, d / 2.01)), m, x, y, z)
@@ -161,14 +161,7 @@ export function createCrate(canvas: HTMLCanvasElement, qr: HTMLCanvasElement, li
   const probe = group(tip, sleeve)
   const cable = mesh(new THREE.BufferGeometry(), mat('sonde', 0x10181d, { roughness: 0.65 })); root.add(cable)
 
-  // Boîtier clipsé sur le rebord, comme sur les visuels.
-  const DEV = new THREE.Vector3(1.55, H - 0.42, W / 2 + 0.36)
-  const abs = mat('boitier', 0xcfd7dc, { roughness: 0.5, bumpMap: wet, bumpScale: 0.5 }), led = new THREE.MeshBasicMaterial({ color: 0x35e0ff })
-  const device = group(box(0.86, 1.28, 0.36, abs, 0, 0, 0, 0.15), box(0.7, 0.16, 0.74, abs, 0, 0.62, -0.28, 0.07), box(0.7, 0.42, 0.12, abs, 0, 0.46, -0.6, 0.05), box(0.075, 0.46, 0.03, led, 0, -0.05, 0.185, 0.013))
   const blob = (inner: string) => paint(128, 128, (x) => { const g = x.createRadialGradient(64, 64, 2, 64, 64, 64); g.addColorStop(0, inner); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128) })
-  const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: blob('rgba(53,224,255,.8)'), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false })); glow.position.set(0, -0.05, 0.24); glow.scale.set(0.55, 1, 1); device.add(glow)
-  const rings = [0, 1, 2].map(() => { const m = new THREE.Mesh(new THREE.TorusGeometry(0.5, 0.016, 6, 40, Math.PI * 0.6), new THREE.MeshBasicMaterial({ color: 0x35e0ff, transparent: true, opacity: 0 })); m.rotation.z = Math.PI * 0.2; m.position.set(0, 0.72, 0); device.add(m); return m })
-
   const tex = new THREE.CanvasTexture(qr); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4
   const label = new THREE.Mesh(new THREE.PlaneGeometry(1.05, 1.05), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }))
   const sticker = group(box(1.18, 1.18, 0.03, mat('qr', 0xffffff), 0, 0, -0.022, 0.014), label)
@@ -191,15 +184,15 @@ export function createCrate(canvas: HTMLCanvasElement, qr: HTMLCanvasElement, li
     plates.visible = mix < 0.99; plates.position.y = -mix * 0.9; teal.opacity = dent.opacity = 1 - mix
     iceBed.visible = mix > 0.01; iceBed.position.y = e * 1.45 - (1 - mix) * 0.7; iceMat.opacity = 0.74 * mix
     bed.position.y = e * 2.35 + Math.sin(mix * Math.PI) * 0.35; probe.position.y = e * 3.25
-    device.position.copy(DEV).add(v.set(e * 0.35, e * 0.3, e * 1.45))
     sticker.position.set(-1.5, H / 2 - 0.12, W / 2 + 0.12 + e * 0.9); sticker.rotation.x = -0.065 * (1 - e)
-    const a = new THREE.Vector3(1.2, 2.02 + probe.position.y, 0.15), b = device.position.clone().add(v.set(0, 0.55, -0.2)), id = `${p.toFixed(4)}`
+    const a = new THREE.Vector3(1.2, 2.02 + probe.position.y, 0.15), id = `${p.toFixed(4)}`
     if (id !== lastPose) {
       lastPose = id; cable.geometry.dispose()
-      cable.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3([a, new THREE.Vector3(1.45, Math.max(a.y, H + 0.12) + 0.1, 0.9), new THREE.Vector3(b.x, Math.max(b.y, H) + 0.36, (0.9 + b.z) / 2 + 0.25), b]), 28, 0.035, 7)
+// Le câble passe par-dessus le rebord arrière et descend derrière la caisse.
+      cable.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3([a, new THREE.Vector3(1.6, Math.max(a.y, H) + 0.18, -0.7), new THREE.Vector3(1.75, H + 0.24, -W / 2 - 0.1), new THREE.Vector3(1.75, H - 0.5, -W / 2 - 0.34), new THREE.Vector3(1.75, 0.25, -W / 2 - 0.3)]), 40, 0.035, 7)
     }
     anchor.caisse.set(-L / 2, H * 0.55, W / 2 - 0.2); anchor.froid.set(wantIce ? 2.1 : 2.5 + e * 1.55, 1.5 + e * 1.2, 0.3); anchor.poisson.set(-1.4, 1.75 + bed.position.y, 0.5)
-    anchor.sonde.set(0.5, 2.1 + probe.position.y, 0.2); anchor.boitier.copy(device.position).add(v.set(0.3, -0.35, 0.2)); anchor.qr.copy(sticker.position).add(v.set(-0.35, -0.45, 0.1))
+    anchor.sonde.set(0.5, 2.1 + probe.position.y, 0.2); anchor.qr.copy(sticker.position).add(v.set(-0.35, -0.45, 0.1))
     return e
   }
 
@@ -231,9 +224,6 @@ export function createCrate(canvas: HTMLCanvasElement, qr: HTMLCanvasElement, li
       const fit = r < 1 ? 1.0 / Math.max(0.42, r) : r < 1.35 ? 1.16 : 1, dist = (14.6 + e * 8) * fit * (1 - near * 0.1), el = 0.5 - e * 0.16
       camera.position.set(look.x * 0.6, Math.sin(el) * dist + 0.8 + e * 1.4, Math.cos(el) * dist); camera.lookAt(look)
       for (const id of PART_IDS) for (const m of parts[id]) m.emissiveIntensity += ((focus === id && id !== 'caisse' ? 0.2 : focus === id ? 0.07 : 0) - m.emissiveIntensity) * ease(6)
-      const beat = 0.65 + 0.35 * Math.sin(t * 3)
-      led.color.setHex(0x35e0ff).multiplyScalar(beat); (glow.material as THREE.SpriteMaterial).opacity = beat * 0.75
-      rings.forEach((m, i) => { const k = frozen ? 0.25 + i * 0.25 : (t * 0.45 + i / 3) % 1; m.scale.setScalar(0.5 + k * 1.7); (m.material as THREE.MeshBasicMaterial).opacity = Math.sin(k * Math.PI) * 0.8 })
       mist.forEach((s) => { const k = (s.userData.k + t * 0.09) % 1; s.position.set(s.userData.x * (1 + k * 0.3), 1.7 + e * 1.3 + k * 1.3, s.userData.z); s.scale.setScalar(1.3 + k * 2); (s.material as THREE.SpriteMaterial).opacity = Math.sin(k * Math.PI) * 0.26 * smooth(0.04, 0.2, p) })
       renderer.render(scene, camera)
       for (const id of PART_IDS) { v.copy(anchor[id]).applyMatrix4(root.matrixWorld).project(camera); place(id, (v.x * 0.5 + 0.5) * cw, (0.5 - v.y * 0.5) * ch) }

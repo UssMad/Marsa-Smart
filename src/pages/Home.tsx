@@ -25,7 +25,7 @@ export function Home() {
   return (
     <>
       <section ref={hero} data-alive={alive} className="relative flex min-h-[calc(100svh-var(--topbar))] flex-col overflow-hidden bg-abyss text-white lg:min-h-[max(34rem,calc(100svh-var(--topbar)-5.5rem))]">
-        {__STANDALONE__ ? <img src={bay} alt="" className="absolute inset-0 size-full object-cover object-right" /> : <Backdrop name="MARSA-SMART-Hero-Waves" eager className="hero-sail" media="object-[72%_100%] lg:object-[100%_46%]" />}
+        {__STANDALONE__ ? <img src={bay} alt="" className="absolute inset-0 size-full object-cover object-right" /> : <Backdrop name="MARSA-SMART-Hero-Waves" eager className="hero-sail" media="object-[82%_100%] lg:object-[100%_46%]" />}
         <div aria-hidden className="hero-shade absolute inset-0" />
         <div className="wrap relative flex flex-1 flex-col justify-start pt-9 pb-40 lg:justify-center lg:pt-6 lg:pb-32">
           <div className="hero-words max-w-[50rem]">
@@ -71,7 +71,7 @@ export function Home() {
       </div></section>
 
       <section className="grid bg-tint lg:grid-cols-2">
-        {!__STANDALONE__ && <figure className="drift relative min-h-80 lg:min-h-[36rem]"><Pic path="capteur" alt="Boîtier capteur clipsé sur le bord d’une caisse de sardines" w={1536} h={1024} sizes="(min-width: 1024px) 50vw, 100vw" className="absolute inset-0 size-full object-cover" /><figcaption className="absolute bottom-0 left-0 bg-abyss/80 px-3 py-1.5 text-sm text-white">Illustration du boîtier</figcaption></figure>}
+        {!__STANDALONE__ && <figure className="drift relative min-h-80 lg:min-h-[36rem]"><Pic path="capteur" alt="QR code collé sur une caisse de sardines" w={1536} h={1024} sizes="(min-width: 1024px) 50vw, 100vw" className="absolute inset-0 size-full object-cover" /><figcaption className="absolute bottom-0 left-0 bg-abyss/80 px-3 py-1.5 text-sm text-white">Illustration de la caisse et de son QR code</figcaption></figure>}
         <div className="self-center px-[clamp(1.25rem,4vw,5rem)] py-14 lg:py-20">
           <h2 className="arrive">Ce que la caisse connectée change</h2>
           <dl className="mt-8 grid max-w-[52rem] gap-x-10 gap-y-7 sm:grid-cols-2">{PILLARS.map((p) => <div key={p.name}><dt className="text-xl font-bold">{p.name}</dt><dd className="mt-1.5 text-soft">{p.text}</dd></div>)}</dl>

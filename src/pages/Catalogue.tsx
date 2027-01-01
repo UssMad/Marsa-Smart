@@ -15,7 +15,7 @@ export default function CataloguePage() {
       <Section id="emporter" title="Emportez-les">
         <div className="grid items-start gap-10 lg:grid-cols-2">
           <QrCard path="/catalogue" title="À feuilleter sur votre téléphone" file="qr-catalogue" />
-          <div><h3 className="text-2xl">À imprimer ou à envoyer</h3><div className="mt-4 flex flex-wrap gap-3"><Pdf href="/docs/catalogue-marsa-smart.pdf">Catalogue (PDF, 0,8 Mo)</Pdf><Pdf href="/docs/flyer-marsa-smart.pdf">Dépliant (PDF, 0,8 Mo)</Pdf></div></div>
+          <div><h3 className="text-2xl">À imprimer ou à envoyer</h3><div className="mt-4 flex flex-wrap gap-3"><Pdf href="/docs/catalogue-marsa-smart.pdf">Catalogue (PDF, 1,2 Mo)</Pdf><Pdf href="/docs/flyer-marsa-smart.pdf">Dépliant (PDF, 1 Mo)</Pdf></div></div>
         </div>
       </Section>
     </>

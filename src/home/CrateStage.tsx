@@ -14,7 +14,7 @@ import { still } from '../motion/still'
 import { canRender3D, useAlive, useReduced, useScrub, useWide } from '../motion/hooks'
 import type { createCrate, PartId } from '../three/crate'
 
-const IDS: PartId[] = ['caisse', 'froid', 'poisson', 'sonde', 'boitier', 'qr']
+const IDS: PartId[] = ['caisse', 'froid', 'poisson', 'sonde', 'qr']
 const FROM = 0.3
 const step = (p: number) => (p < 0.1 ? -1 : Math.min(IDS.length - 1, Math.max(0, Math.floor(((p - FROM) / (1 - FROM)) * IDS.length))))
 
@@ -115,8 +115,8 @@ export default function CrateStage() {
         </ol>
       </div>
       <div ref={stage} className="relative min-h-0 flex-1 lg:h-full lg:w-full">
-        {__STANDALONE__ ? <img src={closed} alt="Caisse bleue ouverte, avec les sardines, la sonde, le boîtier et le QR code" width={1100} height={860} loading="lazy" className="absolute inset-0 size-full object-contain" />
-          : <Pic path={cooling === 'plates' ? 'caisse-plaques' : 'caisse-glace'} alt={ready ? '' : 'Caisse bleue garnie de sardines, avec le boîtier capteur sur le bord'} w={1536} h={1024} sizes="60vw" className={`absolute inset-0 size-full object-contain p-[8%] transition-opacity duration-500 ${ready ? 'opacity-0' : ''}`} />}
+        {__STANDALONE__ ? <img src={closed} alt="Caisse bleue ouverte, avec les sardines, la sonde et le QR code" width={1100} height={860} loading="lazy" className="absolute inset-0 size-full object-contain" />
+          : <Pic path={cooling === 'plates' ? 'caisse-plaques' : 'caisse-glace'} alt={ready ? '' : 'Caisse bleue garnie de sardines, avec son QR code'} w={1536} h={1024} sizes="60vw" className={`absolute inset-0 size-full object-contain p-[8%] transition-opacity duration-500 ${ready ? 'opacity-0' : ''}`} />}
         {threeD && <>
           <canvas ref={canvas} tabIndex={0} role="img" aria-label="Modèle 3D de la caisse. Flèches gauche et droite pour tourner." onKeyDown={keys} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} className={`stage-canvas absolute inset-0 size-full cursor-grab touch-pan-y active:cursor-grabbing ${ready ? '' : 'opacity-0'}`} />
           {ready && IDS.map((k, i) => (
@@ -131,7 +131,7 @@ export default function CrateStage() {
         {threeD && ready && <div className="mb-3 flex flex-wrap items-center gap-2 lg:justify-end"><div role="group" aria-label="État de la caisse" className="inline-flex rounded-[5px] border border-white/35 bg-abyss/70 p-1">{['Fermée', 'Ouverte', 'Éclatée'].map((l, i) => <button key={l} aria-pressed={open === i} onClick={() => pose(i)} className={`min-h-10 rounded-[3px] px-3 text-sm font-bold transition-colors ${open === i ? 'bg-white text-navy' : 'hover:bg-white/10'}`}>{l}</button>)}</div><button onClick={() => crate.current?.recenter()} className="btn btn-sea bg-abyss/70"><RotateCcw size={16} aria-hidden /><span className="sr-only sm:not-sr-only">Recentrer</span></button></div>}
         <div className="min-h-[11.5rem] lg:hidden" aria-live="polite">{now ? <><p className="text-xl font-bold text-[#22c7ea]">{now.name}</p><p className="mt-1">{now.text}</p><p className="mt-1 text-white/75">Limite : {now.limit}</p></> : <p className="text-lg">Faites défiler pour ouvrir la caisse{threeD && ', glissez pour la tourner'}.</p>}</div>
         <p className="flex flex-wrap items-center gap-x-4 font-semibold lg:justify-end">Sonde de la caisse {id} : <Swap value={kpis[id].current}>{temp(kpis[id].current)}</Swap><StateTag state={kpis[id].state} sea /></p>
-        <p className="mt-1 text-sm text-white/75">Visualisation illustrative du prototype. Les proportions et les ondes ne sont pas réelles.</p>
+        <p className="mt-1 text-sm text-white/75">Visualisation illustrative du prototype. Les proportions ne sont pas réelles.</p>
       </div>
     </div>
   )
